@@ -1,5 +1,5 @@
 import React from 'react';
-import { handleImageError } from '../utils/imageFallback';
+import LazyImage from './LazyImage';
 
 export default function ProjectCard({ work, onSelect, variant = 'desktop' }) {
   const isMobile = variant === 'mobile';
@@ -24,13 +24,12 @@ export default function ProjectCard({ work, onSelect, variant = 'desktop' }) {
       }`}
     >
       <div className={`overflow-hidden bg-gray-100 dark:bg-gray-800 ${isDetail ? 'w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-[16/9]' : 'absolute inset-0'}`}>
-        <img
+        <LazyImage
           src={work?.image}
-          loading="lazy"
-          decoding="async"
-          onError={(e) => handleImageError(e, work?.fallbackImage)}
           alt={work?.title}
-          className={`w-full h-full object-cover transition-transform duration-700 ease-out ${
+          loading="lazy"
+          fallbackSrc={work?.fallbackImage}
+          className={`transition-transform duration-700 ease-out ${
             isMobile ? 'group-hover:scale-110 group-active:scale-110' : 'group-hover:scale-105'
           }`}
         />

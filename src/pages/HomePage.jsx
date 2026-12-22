@@ -4,6 +4,7 @@ import ClientsSection from '../components/ClientsSection';
 import Footer from '../components/Footer';
 import SectionTitle from '../components/SectionTitle';
 import ProjectCard from '../components/ProjectCard';
+import SkeletonCard from '../components/SkeletonCard';
 import HeroSlideshow from '../components/HeroSlideshow';
 import TestimonialsCarousel from '../components/TestimonialsCarousel';
 import sortProjects from '../utils/sortProjects';
@@ -25,6 +26,7 @@ export default function HomePage({ onNavigate, onSelectProject }) {
   const [works, setWorks] = useState(() => getInitialProjects());
   const [testimonials, setTestimonials] = useState(() => toCarouselTestimonials(getInitialTestimonials()));
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const heroWorks = works.filter((w) => w.isHero).length > 0 ? works.filter((w) => w.isHero) : works.slice(0, 10);
   const explicitAccordion = works.filter((w) => w.isOurWorks);
@@ -34,16 +36,27 @@ export default function HomePage({ onNavigate, onSelectProject }) {
     : [...baseAccordion, ...works.filter((w) => !baseAccordion.some((b) => String(b.id) === String(w.id)))].slice(0, 6);
 
   useEffect(() => {
-    const unsubProjects = subscribeToProjects((data) => Array.isArray(data) && setWorks(sortProjects(data)));
+    const unsubProjects = subscribeToProjects((data) => {
+      if (Array.isArray(data)) {
+        setWorks(sortProjects(data));
+        setIsLoading(false);
+      }
+    });
     const unsubTestimonials = subscribeToTestimonials((data) => setTestimonials(toCarouselTestimonials(data)));
     const handleScroll = () => setShowScrollTop(window.scrollY > 450);
     window.addEventListener('scroll', handleScroll, { passive: true });
+    
+    // If we already have initial works, mark as loaded
+    if (works.length > 0) {
+      setIsLoading(false);
+    }
+    
     return () => {
       if (typeof unsubProjects === 'function') unsubProjects();
       if (typeof unsubTestimonials === 'function') unsubTestimonials();
       window.removeEventListener('scroll', handleScroll);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCardClick = (work) => {
     if (!onSelectProject) return;
@@ -70,14 +83,26 @@ export default function HomePage({ onNavigate, onSelectProject }) {
       <section aria-labelledby="our-works-heading" className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 text-center pt-8 sm:pt-12 pb-14 sm:pb-24">
         <SectionTitle id="our-works-heading">Our Works</SectionTitle>
         <div className="md:hidden grid grid-cols-2 gap-2">
-          {accordionWorks.map((work) => (
-            <ProjectCard key={work.id} work={work} onSelect={handleCardClick} variant="mobile" />
-          ))}
+          {isLoading && accordionWorks.length === 0 ? (
+            Array.from({ length: 6 }).map((_, i) => (
+              <SkeletonCard key={`skeleton-mobile-${i}`} variant="mobile" />
+            ))
+          ) : (
+            accordionWorks.map((work) => (
+              <ProjectCard key={work.id} work={work} onSelect={handleCardClick} variant="mobile" />
+            ))
+          )}
         </div>
         <div className="hidden md:grid grid-cols-2 gap-4 max-w-6xl mx-auto">
-          {accordionWorks.map((work) => (
-            <ProjectCard key={work.id} work={work} onSelect={handleCardClick} variant="desktop" />
-          ))}
+          {isLoading && accordionWorks.length === 0 ? (
+            Array.from({ length: 6 }).map((_, i) => (
+              <SkeletonCard key={`skeleton-desktop-${i}`} variant="desktop" />
+            ))
+          ) : (
+            accordionWorks.map((work) => (
+              <ProjectCard key={work.id} work={work} onSelect={handleCardClick} variant="desktop" />
+            ))
+          )}
         </div>
         <div className="mt-12">
           <button

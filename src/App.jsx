@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, lazy, Suspense } from 'rea
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AsharaMorphingLoader from './components/AsharaMorphingLoader';
+import ErrorBoundary from './components/ErrorBoundary';
 import { DEFAULT_PROJECTS_LIST } from './data/defaultData';
 import { getInitialProjects } from './services/localCache';
 
@@ -170,13 +171,27 @@ export default function App() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Suspense fallback={<PageLoadingFallback />}>
-          {activePage === 'home' && <HomePage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
-          {activePage === 'projects' && <ProjectsPage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
-          {activePage === 'services' && <ServicesPage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
-          {activePage === 'about' && <AboutPage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
-          {activePage === 'contact' && <ContactPage onNavigate={handleNavigate} />}
-          {activePage === 'admin' && <AdminPortal onNavigate={handleNavigate} />}
-          {activePage === 'project-detail' && <ProjectDetailPage project={selectedProject} onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
+          <ErrorBoundary>
+            {activePage === 'home' && <HomePage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {activePage === 'projects' && <ProjectsPage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {activePage === 'services' && <ServicesPage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {activePage === 'about' && <AboutPage onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {activePage === 'contact' && <ContactPage onNavigate={handleNavigate} />}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {activePage === 'admin' && <AdminPortal onNavigate={handleNavigate} />}
+          </ErrorBoundary>
+          <ErrorBoundary>
+            {activePage === 'project-detail' && <ProjectDetailPage project={selectedProject} onNavigate={handleNavigate} onSelectProject={handleSelectProject} />}
+          </ErrorBoundary>
           {activePage === '404' && (
             <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-6 py-24 space-y-6 animate-fade-in">
               <p className="text-[11px] uppercase tracking-[0.35em] text-ashara-teal dark:text-white font-semibold">404 — Page Not Found</p>

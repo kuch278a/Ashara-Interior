@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { submitConsultation } from '../services/firebaseService';
 import { Loader2, CheckCircle2, AlertCircle, Phone, Mail, MessageSquare, MapPin } from 'lucide-react';
+import FormField from '../components/FormField';
 
 const CONTACT_INFO = [
   { icon: Phone, label: 'Telephone', value: '+251 91 219 5768', href: 'tel:+251912195768' },
@@ -12,13 +13,35 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
-  const [validationError, setValidationError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
   const [honeypot, setHoneypot] = useState('');
   const [form, setForm] = useState({ fullName: '', email: '', telephone: '', enquiry: '' });
+  
+  // Refs for focus management
+  const fullNameRef = useRef(null);
+  const emailRef = useRef(null);
+  const telephoneRef = useRef(null);
+  const enquiryRef = useRef(null);
+
+  // Focus first error field when validation errors change
+  useEffect(() => {
+    if (Object.keys(validationErrors).length > 0) {
+      const firstErrorField = ['fullName', 'email', 'telephone', 'enquiry'].find(field => validationErrors[field]);
+      if (firstErrorField) {
+        const refMap = {
+          fullName: fullNameRef,
+          email: emailRef,
+          telephone: telephoneRef,
+          enquiry: enquiryRef
+        };
+        refMap[firstErrorField]?.current?.focus();
+      }
+    }
+  }, [validationErrors]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setValidationError('');
+    setValidationErrors({});
     setSubmitError(false);
 
     if (honeypot) {
@@ -28,7 +51,7 @@ export default function ContactPage() {
 
     const lastSubmitTime = Number(sessionStorage.getItem('ashara_last_contact_time') || 0);
     if (Date.now() - lastSubmitTime < 20000) {
-      setValidationError('Please wait a moment before sending another enquiry.');
+      setValidationErrors({ form: 'Please wait a moment before sending another enquiry.' });
       return;
     }
 
@@ -39,20 +62,22 @@ export default function ContactPage() {
       enquiry: form.enquiry.trim()
     };
 
+    const errors = {};
     if (!clean.fullName || clean.fullName.length > 200) {
-      setValidationError('Please enter your full name (maximum 200 characters).');
-      return;
+      errors.fullName = 'Please enter your full name (maximum 200 characters).';
     }
     if (!clean.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) {
-      setValidationError('Please provide a valid email address.');
-      return;
+      errors.email = 'Please provide a valid email address.';
     }
     if (clean.telephone.length > 40) {
-      setValidationError('Telephone number must not exceed 40 characters.');
-      return;
+      errors.telephone = 'Telephone number must not exceed 40 characters.';
     }
     if (!clean.enquiry || clean.enquiry.length > 5000) {
-      setValidationError('Enquiry must be between 1 and 5000 characters.');
+      errors.enquiry = 'Enquiry must be between 1 and 5000 characters.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
       return;
     }
 
@@ -67,8 +92,6 @@ export default function ContactPage() {
       setIsSubmitting(false);
     }
   };
-
-  const inputClass = "w-full px-4 py-3.5 bg-[#EBF2F2]/70 dark:bg-white/5 border border-gray-300 dark:border-white/10 text-base sm:text-sm placeholder-gray-500 dark:placeholder-gray-400 text-ashara-teal dark:text-white focus:outline-none focus:border-ashara-teal dark:focus:border-ashara-gold focus:bg-white dark:focus:bg-ashara-charcoal transition rounded-sm";
 
   return (
     <div className="bg-[#EBF2F2] dark:bg-ashara-dark min-h-screen animate-fade-in transition-colors duration-300">
@@ -146,11 +169,16 @@ export default function ContactPage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {validationError && (
+              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                {/* Screen reader announcement for form submission */}
+                <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+                  {isSubmitting && 'Submitting your enquiry...'}
+                </div>
+                
+                {validationErrors.form && (
                   <div role="alert" aria-live="assertive" className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs rounded-sm flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{validationError}</span>
+                    <span>{validationErrors.form}</span>
                   </div>
                 )}
 
@@ -159,26 +187,62 @@ export default function ContactPage() {
                   <input id="companyUrl" type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
                 </div>
 
-                <div>
-                  <label htmlFor="fullName" className="sr-only">Full Name</label>
-                  <input id="fullName" type="text" required maxLength={200} placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className={inputClass} />
-                </div>
+                <FormField
+                  ref={fullNameRef}
+                  id="fullName"
+                  label="Full Name"
+                  hideLabel
+                  type="text"
+                  required
+                  maxLength={200}
+                  placeholder="Full Name"
+                  value={form.fullName}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  error={validationErrors.fullName}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="email" className="sr-only">Email Address</label>
-                    <input id="email" type="email" required maxLength={320} placeholder="Email Address" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
-                  </div>
-                  <div>
-                    <label htmlFor="telephone" className="sr-only">Telephone</label>
-                    <input id="telephone" type="tel" maxLength={40} placeholder="Telephone" value={form.telephone} onChange={(e) => setForm({ ...form, telephone: e.target.value })} className={inputClass} />
-                  </div>
+                  <FormField
+                    ref={emailRef}
+                    id="email"
+                    label="Email Address"
+                    hideLabel
+                    type="email"
+                    required
+                    maxLength={320}
+                    placeholder="Email Address"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    error={validationErrors.email}
+                  />
+                  <FormField
+                    ref={telephoneRef}
+                    id="telephone"
+                    label="Telephone"
+                    hideLabel
+                    type="tel"
+                    maxLength={40}
+                    placeholder="Telephone"
+                    value={form.telephone}
+                    onChange={(e) => setForm({ ...form, telephone: e.target.value })}
+                    error={validationErrors.telephone}
+                  />
                 </div>
 
-                <div>
-                  <label htmlFor="enquiry" className="sr-only">Enquiry</label>
-                  <textarea id="enquiry" rows="6" required maxLength={5000} placeholder="Tell us about your enquiry - New construction / renovation / remodel." value={form.enquiry} onChange={(e) => setForm({ ...form, enquiry: e.target.value })} className={`${inputClass} resize-none`} />
-                </div>
+                <FormField
+                  ref={enquiryRef}
+                  id="enquiry"
+                  label="Enquiry"
+                  hideLabel
+                  as="textarea"
+                  rows={6}
+                  required
+                  maxLength={5000}
+                  placeholder="Tell us about your enquiry - New construction / renovation / remodel."
+                  value={form.enquiry}
+                  onChange={(e) => setForm({ ...form, enquiry: e.target.value })}
+                  error={validationErrors.enquiry}
+                />
 
                 <div className="flex justify-end pt-2">
                   <button type="submit" disabled={isSubmitting} className="btn-ashara-primary">

@@ -31,6 +31,15 @@ export default {
           dark: '#0A1525',
           gold: '#C5A880',
         }
+      },
+      keyframes: {
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' }
+        }
+      },
+      animation: {
+        shimmer: 'shimmer 2s ease-in-out infinite'
       }
     },
   },

@@ -42,6 +42,11 @@
   p, li, blockquote, dd {
     text-wrap: pretty;
   }
+  
+  /* Prevent double-tap zoom on interactive elements */
+  button, a, [role="button"] {
+    touch-action: manipulation;
+  }
 
   /* Optical image outlines to separate photography from background */
   img:not([src*=".svg"]):not([src*="logo"]):not([src*="Logo"]):not([src*="client_logos"]):not(.no-outline):not(.client-logo-img) {
@@ -152,6 +157,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   border-radius: 0.125rem;
   cursor: pointer;
+  touch-action: manipulation; /* Prevent double-tap zoom */
 }
 .btn-ashara-primary:hover {
   background-color: #163B3B;
@@ -189,6 +195,7 @@ html.dark .btn-ashara-primary:hover {
   font-weight: 500;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   border-radius: 0.125rem;
+  touch-action: manipulation; /* Prevent double-tap zoom */
 }
 @media (min-width: 640px) {
   .btn-ashara-outline {

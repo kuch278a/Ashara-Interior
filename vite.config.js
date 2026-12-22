@@ -26,6 +26,13 @@ export default defineConfig({
     target: 'esnext',
     cssCodeSplit: true,
     chunkSizeWarningLimit: 600,
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: ['log', 'warn'],
+        pure_funcs: ['console.log', 'console.warn']
+      }
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
