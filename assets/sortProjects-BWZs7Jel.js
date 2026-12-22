@@ -1,0 +1,1 @@
+function e(e){return[...e].sort((e,t)=>{if(e.updatedAt&&t.updatedAt){const r=new Date(e.updatedAt).getTime(),i=new Date(t.updatedAt).getTime();if(!Number.isNaN(r)&&!Number.isNaN(i)&&r!==i)return i-r}const r=Number(e.id),i=Number(t.id);return Number.isNaN(r)||Number.isNaN(i)||r===i?String(e.id).localeCompare(String(t.id)):r-i})}export{e as t};
