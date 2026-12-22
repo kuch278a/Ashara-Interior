@@ -24,9 +24,81 @@ The CMS is gated by a URL key: `http://localhost:5173/?key=<VITE_ADMIN_ACCESS_KE
 - Persistence contracts (do not rename casually): localStorage keys `ashara_projects`, `ashara_projects_v`, `ashara_testimonials`, `ashara_consultations`, `ashara_deleted_defaults`, `ashara_deleted_items`; sessionStorage `ashara_admin_auth`; window events `ashara_projects_updated`, `ashara_testimonials_updated`; Firestore collections `projects`, `testimonials`, `consultations`, `deleted_items`, `deleted_defaults`.
 - Shared helpers: `src/utils/sortProjects.js` (project ordering), `src/utils/imageFallback.js` (`<img>` onError fallback), `src/hooks/useTouchSwipe.js` (hero + testimonial carousels).
 
+## Component Patterns
+
+### Skeleton Loading
+Use `SkeletonBase` and `SkeletonCard` for premium loading states:
+
+```jsx
+import SkeletonCard from '../components/SkeletonCard';
+
+// Show 6 skeleton cards in grid layout
+{isLoading && (
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    {Array.from({ length: 6 }).map((_, i) => (
+      <SkeletonCard key={i} variant="desktop" />
+    ))}
+  </div>
+)}
+```
+
+**SkeletonBase props**: `className`, `animate` (default: true), `rounded` (default: 'sm')  
+**SkeletonCard props**: `variant` ('mobile' | 'desktop')
+
+### Lazy Image Loading
+Use `LazyImage` component for all project images with native lazy loading:
+
+```jsx
+import LazyImage from '../components/LazyImage';
+
+<LazyImage 
+  src={project.heroImage}
+  alt={project.title}
+  loading="lazy"  // or "eager" for above-fold
+  priority="auto"  // or "high" for critical images
+  fallbackSrc="/path/to/fallback.jpg"
+  className="w-full h-full object-cover"
+/>
+```
+
+**Props**: `src`, `alt`, `loading` ('lazy' | 'eager'), `priority` ('high' | 'low' | 'auto'), `aspectRatio`, `fallbackSrc`, `onLoad`, `onError`, `className`
+
+### Error Boundaries
+Wrap page components with `ErrorBoundary` for graceful error handling:
+
+```jsx
+import ErrorBoundary from '../components/ErrorBoundary';
+
+<ErrorBoundary>
+  <YourPageComponent />
+</ErrorBoundary>
+```
+
+Error boundaries catch component crashes and display luxury-styled recovery UI with "Try Again" and "Go Home" options.
+
+### Form Accessibility
+All form inputs should include proper ARIA attributes:
+
+```jsx
+<input
+  id="email"
+  type="email"
+  aria-describedby={errors.email ? "email-error" : undefined}
+  aria-invalid={errors.email ? "true" : "false"}
+/>
+{errors.email && (
+  <div id="email-error" role="alert" aria-live="polite">
+    {errors.email}
+  </div>
+)}
+```
+
+Auto-focus the first error field on validation failure for better UX.
+
 ## Conventions
 
 - Tailwind utility classes with custom `ashara-*` color tokens from `tailwind.config.js`; dark mode via the `dark:` class strategy.
 - Keep Firebase credentials in `.env` / GitHub secrets only — never commit keys.
-- `src/index.css` contains hand-written loader/animation/tooltip rules that JSX depends on by class name (`social-tooltip-wrapper`, `social-share-btn`, `is-copied`, `ashara-morph-*`, `morph-*`, `#ashara-loader`); renaming any of them breaks the UI.
+- `src/index.css` contains hand-written loader/animation/tooltip rules that JSX depends on by class name (`social-tooltip-wrapper`, `social-share-btn`, `is-copied`, `ashara-morph-*`, `morph-*`, `#ashara-loader`, `skeleton-shimmer`); renaming any of them breaks the UI.
 - Deployment is GitHub Pages via `.github/workflows/deploy.yml` on push to `main`; `vite.config.js` uses `base: './'` for the subpath.
+- Production builds automatically strip `console.log` and `console.warn` via terser; `console.error` is preserved for critical error logging.
