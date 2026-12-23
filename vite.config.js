@@ -46,6 +46,9 @@ export default defineConfig({
             if (id.includes('@emailjs')) {
               return 'vendor-emailjs';
             }
+            if (id.includes('heic-to')) {
+              return 'vendor-heic';
+            }
             // The whole Firebase SDK plus its transitive deps (idb,
             // protobufjs/grpc-web, websocket transport) loads on demand
             // after first paint — one chunk, so it never leaks into the

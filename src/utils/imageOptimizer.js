@@ -4,6 +4,43 @@
  * to ensure lightning-fast uploads without visual degradation.
  */
 
+const HEIC_MIME_TYPES = new Set([
+  'image/heic',
+  'image/heif',
+  'image/heic-sequence',
+  'image/heif-sequence'
+]);
+
+const HEIC_EXT_REGEX = /\.(heic|heif)$/i;
+
+export function isHeicFile(file) {
+  if (!file) return false;
+  const type = (file.type || '').toLowerCase();
+  return HEIC_MIME_TYPES.has(type) || HEIC_EXT_REGEX.test(file.name || '');
+}
+
+/**
+ * Dynamically loads heic-to and converts a HEIC/HEIF file to a browser-safe JPEG File.
+ * Loaded on demand so the decoder never impacts the public site or initial admin bundle.
+ */
+export async function convertHeicToJpeg(file, quality = 0.85) {
+  const { isHeic, heicTo } = await import('heic-to/csp');
+  const actualHeic = await isHeic(file);
+  if (!actualHeic) return file;
+
+  const blob = await heicTo({
+    blob: file,
+    type: 'image/jpeg',
+    quality
+  });
+
+  const cleanBase = (file.name || 'image').replace(/\.[^/.]+$/, '');
+  return new File([blob], `${cleanBase}.jpg`, {
+    type: 'image/jpeg',
+    lastModified: Date.now()
+  });
+}
+
 export async function compressImage(file, options = {}) {
   const {
     maxWidth = 1600,
@@ -12,7 +49,22 @@ export async function compressImage(file, options = {}) {
     maxSizeBytes = 200 * 1024 // 200KB target — web delivery weight
   } = options;
 
-  if (!file || !file.type || !file.type.startsWith('image/')) {
+  if (!file) {
+    return { file, dataUrl: null, wasCompressed: false };
+  }
+
+  // Convert HEIC/HEIF to JPEG before canvas decoding so non-Safari browsers can process it
+  if (isHeicFile(file)) {
+    try {
+      file = await convertHeicToJpeg(file, Math.max(quality, 0.82));
+    } catch (err) {
+      console.warn('[ImageOptimizer] HEIC conversion failed, falling back to original file:', err);
+      const dataUrl = await readFileAsDataURL(file);
+      return { file, dataUrl, wasCompressed: false };
+    }
+  }
+
+  if (!file.type || !file.type.startsWith('image/')) {
     return { file, dataUrl: null, wasCompressed: false };
   }
 

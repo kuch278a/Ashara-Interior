@@ -3,8 +3,15 @@ import {
   X, Save, Loader2, Upload, CheckCircle,
   Plus, Trash2, ArrowLeft, ArrowRight, Link2
 } from 'lucide-react';
+import { isHeicFile, convertHeicToJpeg } from '../../utils/imageOptimizer';
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ALLOWED_TYPES = [
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+  'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'
+];
+const ACCEPT_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif';
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const isAllowedImageFile = (file) => ALLOWED_TYPES.includes((file.type || '').toLowerCase()) || isHeicFile(file);
 const CATEGORIES = [
   'INTERIOR', 'LANDSCAPE', 'ARCHITECTURE', 'GOVERNMENTAL',
   'PRIVATE ORGANIZATION', 'PRIVATE CORPORATION', 'PRIVATE COMPANY',
@@ -21,7 +28,15 @@ export default function AdminProjectModal({
   uploadStatus, onClose, onSubmit, formatFileSize,
 }) {
   const [newUrl, setNewUrl] = useState('');
+  const [isConvertingHeic, setIsConvertingHeic] = useState(false);
   if (!editingProject) return null;
+
+  const isBusy = uploadStatus.active || isConvertingHeic;
+
+  const prepareImageFile = async (file) => {
+    if (!isHeicFile(file)) return file;
+    return convertHeicToJpeg(file);
+  };
 
   const gallery = editingProject.gallery || [];
   const totalGallery = gallery.length + projectGalleryFiles.length;
@@ -52,7 +67,7 @@ export default function AdminProjectModal({
               {editingProject.id ? 'Edit Architectural Project' : 'Curate New Project'}
             </h2>
           </div>
-          <button onClick={onClose} disabled={uploadStatus.active} aria-label="Close project modal" className="text-ashara-teal dark:text-white hover:text-ashara-teal dark:hover:text-white p-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold rounded-sm">
+          <button onClick={onClose} disabled={isBusy} aria-label="Close project modal" className="text-ashara-teal dark:text-white hover:text-ashara-teal dark:hover:text-white p-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold rounded-sm">
             <X className="w-6 h-6" />
           </button>
         </div>
@@ -133,19 +148,38 @@ export default function AdminProjectModal({
                     </button>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center gap-1.5 w-full p-4 bg-gray-50 dark:bg-white/5 border-2 border-dashed border-gray-300 dark:border-white/15 hover:border-ashara-teal dark:hover:border-ashara-gold text-ashara-teal dark:text-white cursor-pointer transition-all duration-200 group rounded-sm">
-                    <Upload className="w-5 h-5 text-ashara-teal dark:text-white group-hover:text-ashara-teal transition" />
-                    <span className="text-xs uppercase tracking-wider font-semibold group-hover:text-ashara-teal transition">Upload high-resolution image file</span>
-                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => {
+                  <label className={`flex flex-col items-center justify-center gap-1.5 w-full p-4 bg-gray-50 dark:bg-white/5 border-2 border-dashed border-gray-300 dark:border-white/15 hover:border-ashara-teal dark:hover:border-ashara-gold text-ashara-teal dark:text-white transition-all duration-200 group rounded-sm ${isConvertingHeic ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}>
+                    {isConvertingHeic ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-ashara-teal dark:text-white" />
+                    ) : (
+                      <Upload className="w-5 h-5 text-ashara-teal dark:text-white group-hover:text-ashara-teal transition" />
+                    )}
+                    <span className="text-xs uppercase tracking-wider font-semibold group-hover:text-ashara-teal transition">
+                      {isConvertingHeic ? 'Converting HEIC image...' : 'Upload high-resolution image file'}
+                    </span>
+                    <span className="text-[10px] text-ashara-teal/70 dark:text-white/70 font-light">Supports JPG, PNG, WEBP, GIF, HEIC</span>
+                    <input type="file" accept={ACCEPT_TYPES} disabled={isConvertingHeic} className="hidden" onChange={async (e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
                       if (!file) return;
-                      if (!ALLOWED_TYPES.includes(file.type)) return alert('Invalid file format. Only JPG, PNG, WEBP, or GIF images are allowed.');
-                      if (file.size > 10 * 1024 * 1024) return alert('Image file size exceeds 10MB limit. Please choose a smaller image.');
-                      setProjectImageFile(file);
+                      if (!isAllowedImageFile(file)) return alert('Invalid file format. Only JPG, PNG, WEBP, GIF, HEIC, or HEIF images are allowed.');
+                      if (file.size > MAX_FILE_SIZE) return alert('Image file size exceeds 10MB limit. Please choose a smaller image.');
+                      let preparedFile = file;
+                      if (isHeicFile(file)) {
+                        setIsConvertingHeic(true);
+                        try {
+                          preparedFile = await prepareImageFile(file);
+                        } catch {
+                          alert('Could not convert HEIC image. Please convert it to JPG or PNG and try again.');
+                          return;
+                        } finally {
+                          setIsConvertingHeic(false);
+                        }
+                      }
+                      setProjectImageFile(preparedFile);
                       const r = new FileReader();
                       r.onload = () => setProjectImagePreview(r.result);
-                      r.readAsDataURL(file);
+                      r.readAsDataURL(preparedFile);
                     }} />
                   </label>
                 )}
@@ -208,20 +242,44 @@ export default function AdminProjectModal({
                   )}
 
                   {totalGallery < 8 && (
-                    <label className="flex flex-col items-center justify-center gap-1.5 w-full p-4 bg-gray-50 dark:bg-white/5 border-2 border-dashed border-gray-300 dark:border-white/15 hover:border-ashara-teal dark:hover:border-ashara-gold text-ashara-teal dark:text-white cursor-pointer transition-all duration-200 group rounded-sm">
-                      <Upload className="w-5 h-5 text-ashara-teal dark:text-white group-hover:text-ashara-teal transition" />
-                      <span className="text-xs uppercase tracking-wider font-semibold group-hover:text-ashara-teal transition">Upload gallery image files</span>
-                      <span className="text-[10px] text-ashara-teal/70 dark:text-white/70 font-light">Supports JPG, PNG, WEBP — up to {8 - totalGallery} more image(s)</span>
-                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="hidden" onChange={(e) => {
+                    <label className={`flex flex-col items-center justify-center gap-1.5 w-full p-4 bg-gray-50 dark:bg-white/5 border-2 border-dashed border-gray-300 dark:border-white/15 hover:border-ashara-teal dark:hover:border-ashara-gold text-ashara-teal dark:text-white transition-all duration-200 group rounded-sm ${isConvertingHeic ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}>
+                      {isConvertingHeic ? (
+                        <Loader2 className="w-5 h-5 animate-spin text-ashara-teal dark:text-white" />
+                      ) : (
+                        <Upload className="w-5 h-5 text-ashara-teal dark:text-white group-hover:text-ashara-teal transition" />
+                      )}
+                      <span className="text-xs uppercase tracking-wider font-semibold group-hover:text-ashara-teal transition">
+                        {isConvertingHeic ? 'Converting HEIC image(s)...' : 'Upload gallery image files'}
+                      </span>
+                      <span className="text-[10px] text-ashara-teal/70 dark:text-white/70 font-light">Supports JPG, PNG, WEBP, GIF, HEIC — up to {8 - totalGallery} more image(s)</span>
+                      <input type="file" accept={ACCEPT_TYPES} multiple disabled={isConvertingHeic} className="hidden" onChange={async (e) => {
                         const files = Array.from(e.target.files || []);
                         e.target.value = '';
-                        const valid = files.filter(f => ALLOWED_TYPES.includes(f.type) && f.size <= 10 * 1024 * 1024);
+                        const valid = files.filter(f => isAllowedImageFile(f) && f.size <= MAX_FILE_SIZE);
                         if (valid.length < files.length) alert('Some files were ignored because they are not valid images or exceed 10MB.');
-                        if (valid.length > 0) {
-                          const room = Math.max(0, 8 - totalGallery);
-                          const accepted = valid.slice(0, room);
-                          if (accepted.length < valid.length) alert(`Gallery is limited to 8 images — ${valid.length - accepted.length} file(s) were not added.`);
-                          if (accepted.length > 0) setProjectGalleryFiles([...projectGalleryFiles, ...accepted]);
+                        if (valid.length === 0) return;
+
+                        const room = Math.max(0, 8 - totalGallery);
+                        const accepted = valid.slice(0, room);
+                        if (accepted.length < valid.length) alert(`Gallery is limited to 8 images — ${valid.length - accepted.length} file(s) were not added.`);
+                        if (accepted.length === 0) return;
+
+                        const hasHeic = accepted.some(isHeicFile);
+                        if (hasHeic) setIsConvertingHeic(true);
+                        try {
+                          const prepared = [];
+                          let failedCount = 0;
+                          for (const f of accepted) {
+                            try {
+                              prepared.push(await prepareImageFile(f));
+                            } catch {
+                              failedCount++;
+                            }
+                          }
+                          if (failedCount > 0) alert(`${failedCount} HEIC image(s) could not be converted and were skipped. Please convert them to JPG or PNG and try again.`);
+                          if (prepared.length > 0) setProjectGalleryFiles(prev => [...prev, ...prepared]);
+                        } finally {
+                          if (hasHeic) setIsConvertingHeic(false);
                         }
                       }} />
                     </label>
@@ -249,10 +307,10 @@ export default function AdminProjectModal({
           )}
 
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200 dark:border-white/10">
-            <button type="button" onClick={onClose} disabled={uploadStatus.active} className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold text-ashara-teal dark:text-white hover:text-ashara-teal transition">Cancel</button>
-            <button type="submit" disabled={uploadStatus.active} className="inline-flex items-center gap-2 px-6 py-2.5 bg-ashara-teal hover:bg-ashara-teal-hover dark:bg-ashara-gold dark:hover:bg-ashara-gold/90 text-white dark:text-ashara-dark text-xs uppercase tracking-wider font-bold transition shadow-sm disabled:opacity-50 rounded-sm">
-              {uploadStatus.active ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{uploadStatus.active ? (uploadStatus.stage || 'Saving...') : 'Save Project to Portfolio'}</span>
+            <button type="button" onClick={onClose} disabled={isBusy} className="px-5 py-2.5 text-xs uppercase tracking-wider font-semibold text-ashara-teal dark:text-white hover:text-ashara-teal transition">Cancel</button>
+            <button type="submit" disabled={isBusy} className="inline-flex items-center gap-2 px-6 py-2.5 bg-ashara-teal hover:bg-ashara-teal-hover dark:bg-ashara-gold dark:hover:bg-ashara-gold/90 text-white dark:text-ashara-dark text-xs uppercase tracking-wider font-bold transition shadow-sm disabled:opacity-50 rounded-sm">
+              {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              <span>{isConvertingHeic ? 'Converting HEIC...' : uploadStatus.active ? (uploadStatus.stage || 'Saving...') : 'Save Project to Portfolio'}</span>
             </button>
           </div>
         </form>
