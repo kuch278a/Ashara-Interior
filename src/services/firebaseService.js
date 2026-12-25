@@ -12,8 +12,10 @@ import {
 import {
   getAuth,
   signInWithEmailAndPassword,
-  signInAnonymously,
-  signOut
+  signOut,
+  onAuthStateChanged,
+  setPersistence,
+  browserSessionPersistence
 } from 'firebase/auth';
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { DEFAULT_CONSULTATION_LEADS, DEFAULT_PROJECTS_LIST, DEFAULT_TESTIMONIALS_LIST } from '../data/defaultData.js';
@@ -63,6 +65,14 @@ if (isFirebaseConfigured) {
     db = getFirestore(app);
     auth = getAuth(app);
     storage = getStorage(app);
+    
+    // Set session-based persistence for admin auth
+    // This keeps the auth state during page refreshes within the same browser session
+    if (auth) {
+      setPersistence(auth, browserSessionPersistence).catch((error) => {
+        console.warn('Could not set auth persistence:', error);
+      });
+    }
   } catch (error) {
     console.warn('Firebase initialization error, using local storage fallback:', error);
   }
@@ -71,19 +81,24 @@ if (isFirebaseConfigured) {
 const isCloudReady = () => Boolean(isFirebaseConfigured && db);
 
 /**
- * Automatically ensure an active Firebase Auth session for Super Admin actions.
- * Guarantees that Firestore security rules (requiring request.auth != null) grant full access.
+ * Ensure there is an active Firebase Auth session.
+ * Returns the current authenticated user if one exists.
+ * Does NOT sign in anonymously - admin operations require proper email/password login.
  */
 async function ensureFirebaseAuth() {
   if (isFirebaseConfigured && auth) {
-    if (auth.currentUser) return auth.currentUser;
-    try {
-      const credential = await signInAnonymously(auth);
-      return credential.user;
-    } catch (error) {
-      console.warn('Anonymous Firebase auth failed:', error);
-      return null;
+    if (auth.currentUser) {
+      // Check if user is NOT anonymous (admin login required)
+      if (auth.currentUser.isAnonymous) {
+        console.warn('Anonymous user detected. Admin operations require email/password login.');
+        return null;
+      }
+      return auth.currentUser;
     }
+    
+    // No authenticated user - admin must log in via email/password
+    console.warn('No authenticated user. Admin operations require login.');
+    return null;
   }
   return null;
 }
@@ -180,8 +195,12 @@ export async function uploadImage(file, folder = 'images', onProgress = null) {
   // 2. Attempt Firebase Storage upload if configured
   if (isFirebaseConfigured && storage) {
     try {
-      // Ensure user has auth context if Anonymous Auth is available
-      await ensureFirebaseAuth();
+      // Ensure user has auth context - requires admin login via email/password
+      const user = await ensureFirebaseAuth();
+      if (!user) {
+        console.warn('[Storage] No authenticated user. Admin must log in to upload to cloud storage.');
+        throw new Error('Authentication required for cloud uploads');
+      }
 
       const timestamp = Date.now();
       const safeName = (fileToUpload.name || 'image.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -736,4 +755,24 @@ export async function logoutAdminUser() {
   }
   sessionStorage.removeItem('ashara_admin_auth');
   return { success: true };
+}
+
+/**
+ * Subscribe to Firebase auth state changes
+ * Useful for detecting when session expires or user logs out
+ */
+export function onAdminAuthStateChanged(callback) {
+  if (isFirebaseConfigured && auth) {
+    return onAuthStateChanged(auth, (user) => {
+      if (user && !user.isAnonymous) {
+        // Valid admin user
+        callback({ authenticated: true, user });
+      } else {
+        // No user or anonymous user
+        callback({ authenticated: false, user: null });
+      }
+    });
+  }
+  // Return no-op unsubscribe function if auth not configured
+  return () => {};
 }

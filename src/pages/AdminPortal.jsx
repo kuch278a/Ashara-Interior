@@ -9,7 +9,8 @@ import {
   getConsultations, getDynamicProjects, saveProject, deleteProject,
   updateConsultationStatus, deleteConsultation,
   isFirebaseConfigured, loginAdminUser, logoutAdminUser, uploadImage,
-  getDynamicTestimonials, saveTestimonial, deleteTestimonial, subscribeToTestimonials
+  getDynamicTestimonials, saveTestimonial, deleteTestimonial, subscribeToTestimonials,
+  onAdminAuthStateChanged
 } from '../services/firebaseService';
 
 import AdminLoginScreen      from './admin/AdminLoginScreen';
@@ -117,6 +118,19 @@ export default function AdminPortal({ onNavigate }) {
     const unsub = subscribeToTestimonials((list) => { if (Array.isArray(list)) setTestimonials(list); });
     return () => { if (typeof unsub === 'function') unsub(); };
   }, [adminUser, loadAllData]);
+
+  // Listen for Firebase auth state changes (handles session expiry, logout from another tab, etc.)
+  useEffect(() => {
+    const unsubscribe = onAdminAuthStateChanged(({ authenticated }) => {
+      if (!authenticated && adminUser) {
+        // User was logged in but auth session expired
+        setAdminUser(null);
+        sessionStorage.removeItem('ashara_admin_auth');
+        showToast('Session expired. Please log in again.', 'warning');
+      }
+    });
+    return unsubscribe;
+  }, [adminUser, showToast]);
 
   useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
