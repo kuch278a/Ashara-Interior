@@ -7,7 +7,7 @@ const SOCIAL_LINKS = {
   instagram: 'https://www.instagram.com/ashara_interiors?stkn=MXBmc2RnMTZzdnV2Nw==',
   tiktok: 'https://www.tiktok.com/@ashara_interiors?_r=1&_t=ZS-9AAGSt2AZRE',
   linkedin: 'https://www.linkedin.com/company/ashara-interiors',
-  phone: 'tel:+251911123892',
+  phone: 'tel:+251959444546,+251910362425',
   email: 'mailto:info@ashara.com',
 };
 
