@@ -71,7 +71,7 @@ npm run dev
 ### 4.2 Navigate to Admin Portal
 Open your browser to:
 ```
-http://localhost:5173/?key=ashara-studio-2026#admin
+http://localhost:5173/?key=<VITE_ADMIN_ACCESS_KEY>#admin
 ```
 
 ### 4.3 Log In

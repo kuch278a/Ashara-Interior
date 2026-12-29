@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { isHeicFile, convertHeicToJpeg } from '../../utils/imageOptimizer';
 import { toOrderNumber } from '../../utils/sortProjects';
+import { isSafeImageUrl } from '../../services/localCache';
 
 const ALLOWED_TYPES = [
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
@@ -65,6 +66,9 @@ export default function AdminProjectModal({
   const addGalleryUrl = () => {
     const trimmed = newUrl.trim();
     if (!trimmed) return;
+    if (!isSafeImageUrl(trimmed) || !/^https?:\/\//i.test(trimmed)) {
+      return alert('Please enter a valid http:// or https:// image URL.');
+    }
     if (totalGallery >= 8) return alert('Gallery is limited to 8 images maximum.');
     setEditingProject({ ...editingProject, gallery: [...gallery, trimmed] });
     setNewUrl('');

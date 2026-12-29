@@ -37,12 +37,12 @@ export default function AdminLoginScreen({
             )}
             <div className="space-y-1.5">
               <label htmlFor="loginEmail" className="block text-[10px] uppercase tracking-widest font-semibold text-ashara-teal dark:text-white">Director Email / ID</label>
-              <input id="loginEmail" type="text" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="Enter director email or ID"
+              <input id="loginEmail" type="email" autoComplete="username" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="Enter director email"
                 className="w-full px-4 py-3 bg-gray-50 dark:bg-white/5 border border-gray-300 dark:border-white/10 text-xs sm:text-sm text-ashara-teal dark:text-white placeholder-gray-400 rounded-sm focus:outline-none focus:border-ashara-teal dark:focus:border-ashara-gold focus-visible:ring-2 focus-visible:ring-ashara-gold transition shadow-inner" />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="loginPassword" className="block text-[10px] uppercase tracking-widest font-semibold text-ashara-teal dark:text-white">Security Passcode</label>
-              <input id="loginPassword" type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="passcode"
+              <input id="loginPassword" type="password" autoComplete="current-password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="passcode"
                 className="w-full px-4 py-3 bg-gray-50 dark:bg-white/5 border border-gray-300 dark:border-white/10 text-xs sm:text-sm text-ashara-teal dark:text-white placeholder-gray-400 rounded-sm focus:outline-none focus:border-ashara-teal dark:focus:border-ashara-gold focus-visible:ring-2 focus-visible:ring-ashara-gold transition shadow-inner" />
             </div>
             <button type="submit" disabled={isLoggingIn}

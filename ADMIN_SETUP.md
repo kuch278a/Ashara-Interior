@@ -52,7 +52,7 @@ firebase deploy --only storage
 
 ### Logging into Admin Portal
 
-1. Navigate to: `http://localhost:5173/?key=ashara-studio-2026#admin`
+1. Navigate to: `http://localhost:5173/?key=<VITE_ADMIN_ACCESS_KEY>#admin`
 2. Enter your admin credentials:
    - **Email**: `birukesayas911@gmail.com`
    - **Password**: The password you set in Firebase Console

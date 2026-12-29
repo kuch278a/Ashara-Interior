@@ -37,6 +37,29 @@ function unionTombstones(extraTombstones) {
 
 export const CURRENT_PROJECTS_CACHE_VERSION = '2024_cpr_v7';
 
+const SAFE_DATA_IMAGE_REGEX = /^data:image\/(?:jpeg|jpg|png|webp|gif|heic|heif);base64,/i;
+
+/**
+ * Check whether an image URL is safe to render (blocks javascript:, vbscript:,
+ * data:text/html, data:image/svg+xml, and other non-image schemes).
+ */
+export function isSafeImageUrl(url) {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (SAFE_DATA_IMAGE_REGEX.test(trimmed)) return true;
+  if (trimmed.startsWith('blob:')) return true;
+  if (trimmed.startsWith('/src/') || trimmed.startsWith('/assets/') || trimmed.includes('/assets/projects/')) {
+    return !/^(?:javascript|vbscript|data):/i.test(trimmed);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Merge custom/edited projects onto the default projects list by matching IDs.
  * Sanitizes image/gallery URLs so stale relative paths or outdated build hashes fall back to default art.
@@ -59,15 +82,7 @@ export function mergeWithDefaultProjects(customList = [], extraTombstones = null
     (!url.includes('/assets/') && !url.includes('localhost') && !url.includes('127.0.0.1') && (url.startsWith('http://') || url.startsWith('https://')))
   );
 
-  const isValidUrl = (url) => typeof url === 'string' && (
-    url.startsWith('http://') ||
-    url.startsWith('https://') ||
-    url.startsWith('data:') ||
-    url.startsWith('blob:') ||
-    url.startsWith('/src/') ||
-    url.startsWith('/assets/') ||
-    url.includes('/assets/projects/')
-  );
+  const isValidUrl = isSafeImageUrl;
 
   // 2. Overlay custom or saved projects
   customList.forEach((p) => {

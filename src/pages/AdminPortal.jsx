@@ -13,6 +13,7 @@ import {
   onAdminAuthStateChanged
 } from '../services/firebaseService';
 import sortProjects, { sortHeroProjects, toOrderNumber } from '../utils/sortProjects';
+import { isSafeImageUrl } from '../services/localCache';
 
 import AdminLoginScreen      from './admin/AdminLoginScreen';
 import AdminProjectsTab      from './admin/AdminProjectsTab';
@@ -45,6 +46,27 @@ const PROJECT_CATEGORY_OPTIONS = [
   { value: 'COMMERCIAL', label: 'Commercial' }, { value: 'RESIDENTIAL', label: 'Residential' }
 ];
 
+const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeBackupRecord(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return null;
+  const clean = {};
+  Object.keys(record).forEach((key) => {
+    if (!UNSAFE_KEYS.has(key)) clean[key] = record[key];
+  });
+  if (typeof clean.image === 'string' && clean.image && !isSafeImageUrl(clean.image)) {
+    clean.image = '';
+  }
+  if (typeof clean.fallbackImage === 'string' && clean.fallbackImage && !isSafeImageUrl(clean.fallbackImage)) {
+    clean.fallbackImage = '';
+  }
+  if (Array.isArray(clean.gallery)) {
+    clean.gallery = clean.gallery.filter((url) => isSafeImageUrl(url));
+  }
+  return clean;
+}
+
 export default function AdminPortal({ onNavigate }) {
   const [adminUser, setAdminUser] = useState(() => {
     try {
@@ -56,6 +78,7 @@ export default function AdminPortal({ onNavigate }) {
       return null;
     } catch { return null; }
   });
+  const [authVerified, setAuthVerified] = useState(!isFirebaseConfigured);
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -115,20 +138,26 @@ export default function AdminPortal({ onNavigate }) {
   }, [showToast]);
 
   useEffect(() => {
-    if (!adminUser) return;
+    if (!adminUser || !authVerified) return;
     loadAllData();
     const unsub = subscribeToTestimonials((list) => { if (Array.isArray(list)) setTestimonials(list); });
     return () => { if (typeof unsub === 'function') unsub(); };
-  }, [adminUser, loadAllData]);
+  }, [adminUser, authVerified, loadAllData]);
 
   // Listen for Firebase auth state changes (handles session expiry, logout from another tab, etc.)
   useEffect(() => {
-    const unsubscribe = onAdminAuthStateChanged(({ authenticated }) => {
-      if (!authenticated && adminUser) {
-        // User was logged in but auth session expired
-        setAdminUser(null);
-        sessionStorage.removeItem('ashara_admin_auth');
-        showToast('Session expired. Please log in again.', 'warning');
+    const unsubscribe = onAdminAuthStateChanged(({ authenticated, user }) => {
+      if (authenticated && user?.email) {
+        const verifiedUser = { email: user.email, name: 'Studio Director' };
+        setAdminUser(verifiedUser);
+        setAuthVerified(true);
+      } else {
+        setAuthVerified(true);
+        if (adminUser) {
+          setAdminUser(null);
+          sessionStorage.removeItem('ashara_admin_auth');
+          showToast('Session expired. Please log in again.', 'warning');
+        }
       }
     });
     return unsubscribe;
@@ -157,7 +186,7 @@ export default function AdminPortal({ onNavigate }) {
     e.preventDefault(); setLoginError(''); setIsLoggingIn(true);
     try {
       const res = await loginAdminUser(loginEmail, loginPassword);
-      if (res.success) { setAdminUser(res.user); showToast(`Welcome back, ${res.user.name || 'Studio Director'}`); }
+      if (res.success) { setAdminUser(res.user); setAuthVerified(true); showToast(`Welcome back, ${res.user.name || 'Studio Director'}`); }
       else { setLoginError(res.error || 'Invalid director credentials'); }
     } catch { setLoginError('Authentication failed. Please verify connection and credentials.'); }
     finally { setIsLoggingIn(false); }
@@ -263,6 +292,14 @@ export default function AdminPortal({ onNavigate }) {
         if (failed > 0) showToast(`${failed} of ${projectGalleryFiles.length} gallery image(s) failed to upload and were skipped`, 'error');
         if (galleryUrls.length > 0) projectData.gallery = [...(projectData.gallery || []), ...galleryUrls];
       }
+      if (projectData.image && !isSafeImageUrl(projectData.image)) {
+        showToast('Project image URL must use http:// or https://.', 'error');
+        setUploadStatus({ active: false, stage: '', percent: 0 });
+        return;
+      }
+      if (Array.isArray(projectData.gallery)) {
+        projectData.gallery = projectData.gallery.filter((url) => isSafeImageUrl(url));
+      }
       setUploadStatus({ active: true, stage: 'Syncing with atelier database...', percent: 95 });
       const result = await saveProject(projectData);
       if (result.success === false) return showToast('Error saving project: ' + (result.error || 'Please try again.'), 'error');
@@ -330,19 +367,31 @@ export default function AdminPortal({ onNavigate }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (file.size > MAX_BACKUP_FILE_BYTES) {
+      return showToast('Backup file exceeds 5MB limit.', 'error');
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target.result);
-        const hasProjects = Array.isArray(parsed.projects) && parsed.projects.length > 0;
-        const hasTestimonials = Array.isArray(parsed.testimonials) && parsed.testimonials.length > 0;
-        const hasLeads = Array.isArray(parsed.leads) && parsed.leads.length > 0;
+        const cleanProjects = Array.isArray(parsed?.projects)
+          ? parsed.projects.map(sanitizeBackupRecord).filter(Boolean)
+          : [];
+        const cleanTestimonials = Array.isArray(parsed?.testimonials)
+          ? parsed.testimonials.map(sanitizeBackupRecord).filter(Boolean)
+          : [];
+        const cleanLeads = Array.isArray(parsed?.leads)
+          ? parsed.leads.map(sanitizeBackupRecord).filter(Boolean)
+          : [];
+        const hasProjects = cleanProjects.length > 0;
+        const hasTestimonials = cleanTestimonials.length > 0;
+        const hasLeads = cleanLeads.length > 0;
         if (!hasProjects && !hasTestimonials && !hasLeads) return showToast('Invalid backup file: no data found', 'error');
         setRestoreCandidate({
-          projects: hasProjects ? parsed.projects : [],
-          testimonials: hasTestimonials ? parsed.testimonials : [],
-          leads: hasLeads ? parsed.leads : [],
-          exportedAt: parsed.exportedAt || null,
+          projects: cleanProjects,
+          testimonials: cleanTestimonials,
+          leads: cleanLeads,
+          exportedAt: typeof parsed?.exportedAt === 'string' ? parsed.exportedAt : null,
         });
       } catch { showToast('Could not parse JSON backup file', 'error'); }
     };
@@ -414,7 +463,7 @@ export default function AdminPortal({ onNavigate }) {
     return s && (testimonialFilter === 'ALL' || String(t.projectId) === String(testimonialFilter));
   }), [testimonials, searchQuery, testimonialFilter]);
 
-  if (!adminUser) {
+  if (!adminUser || !authVerified) {
     return (
       <AdminLoginScreen
         loginEmail={loginEmail} setLoginEmail={setLoginEmail}

@@ -70,7 +70,7 @@ If it succeeds, you'll see:
 ## Then Test Your App
 
 1. Start dev server: `npm run dev`
-2. Go to: `http://localhost:5173/?key=ashara-studio-2026#admin`
+2. Go to: `http://localhost:5173/?key=<VITE_ADMIN_ACCESS_KEY>#admin`
 3. Sign in with:
    - Email: `birukesayas911@gmail.com`
    - Password: (your password)

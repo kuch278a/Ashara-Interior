@@ -12,14 +12,17 @@ service firebase.storage {
         && request.auth.token.email in ['birukesayas911@gmail.com'];
     }
 
-    // Images folder — admins can upload, anyone can read.
+    // Images folder — admins can upload/replace/delete, anyone can read.
     // SVG is deliberately excluded: it is scriptable and the folder is
-    // served publicly to visitors.
+    // served publicly to visitors. Content-type regex is anchored so
+    // crafted MIME subtypes cannot slip through.
     match /images/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin()
-                   && request.resource.size < 10 * 1024 * 1024  // Max 10MB
-                   && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)');
+      allow create, update: if isAdmin()
+                            && request.resource != null
+                            && request.resource.size < 10 * 1024 * 1024  // Max 10MB
+                            && request.resource.contentType.matches('^image/(jpeg|jpg|png|webp|gif)$');
+      allow delete: if isAdmin();
     }
 
     // Default — deny everything else

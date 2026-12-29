@@ -175,6 +175,10 @@ async function fetchRemoteTombstones() {
  */
 export async function uploadImage(file, folder = 'images', onProgress = null) {
   if (!file) return { success: false, error: 'No file provided' };
+  const rawType = (file.type || '').toLowerCase();
+  if (rawType === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) {
+    return { success: false, error: 'SVG images are not permitted for security reasons.' };
+  }
 
   // 1. Client-side compression to prevent uploading multi-megabyte raw photos
   if (onProgress) onProgress({ stage: 'compressing', percent: 15 });

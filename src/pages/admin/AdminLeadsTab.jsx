@@ -4,6 +4,22 @@ import {
   FileSpreadsheet, FileJson
 } from 'lucide-react';
 
+const FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
+
+function toSafeCsvCell(value) {
+  const str = String(value ?? '');
+  // Prefix formula-leading cells with a single quote to prevent CSV formula
+  // injection when exported leads are opened in Excel or Google Sheets.
+  const neutralized = FORMULA_PREFIX_REGEX.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+function toSafeMailtoHref(email) {
+  const cleaned = String(email || '').trim().replace(/[\r\n]/g, '');
+  if (!/^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(cleaned)) return null;
+  return `mailto:${cleaned}?subject=${encodeURIComponent('Ashara Interiors — Architectural Consultation Follow-up')}`;
+}
+
 export default function AdminLeadsTab({ filteredLeads, searchQuery, copiedId, onCopy, onUpdateStatus, onDelete }) {
   const handleExportCsv = () => {
     if (filteredLeads.length === 0) return;
@@ -15,11 +31,11 @@ export default function AdminLeadsTab({ filteredLeads, searchQuery, copiedId, on
       lead.email || '',
       lead.telephone || '',
       lead.status || 'new',
-      (lead.enquiry || lead.message || '').replace(/"/g, '""')
+      lead.enquiry || lead.message || ''
     ]);
     const csvContent = [
-      headers.join(','),
-      ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      headers.map(toSafeCsvCell).join(','),
+      ...rows.map((row) => row.map(toSafeCsvCell).join(','))
     ].join('\r\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -163,8 +179,8 @@ export default function AdminLeadsTab({ filteredLeads, searchQuery, copiedId, on
                       <MessageSquare className="w-3.5 h-3.5" /><span>WhatsApp</span>
                     </a>
                   )}
-                  {lead.email && (
-                    <a href={`mailto:${lead.email}?subject=${encodeURIComponent('Ashara Interiors — Architectural Consultation Follow-up')}`}
+                  {toSafeMailtoHref(lead.email) && (
+                    <a href={toSafeMailtoHref(lead.email)}
                       className="flex-1 py-2 bg-ashara-teal hover:bg-ashara-teal-hover dark:bg-ashara-gold dark:hover:bg-ashara-gold/90 text-white dark:text-ashara-dark text-[10px] uppercase tracking-wider font-semibold rounded-sm transition text-center shadow-sm flex items-center justify-center gap-1.5">
                       <Mail className="w-3.5 h-3.5" /><span>Send Email</span>
                     </a>

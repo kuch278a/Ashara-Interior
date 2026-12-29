@@ -74,8 +74,8 @@
 
 The studio CMS is hidden from the public navigation and protected via a secret URL access key and Firebase Authentication:
 
-- **Live URL**: `https://kuch278a.github.io/Ashara-Interior/?key=ashara-studio-2026#admin`
-- **Local Dev URL**: `http://localhost:5173/?key=ashara-studio-2026#admin`
+- **Live URL**: `https://kuch278a.github.io/Ashara-Interior/?key=<VITE_ADMIN_ACCESS_KEY>#admin`
+- **Local Dev URL**: `http://localhost:5173/?key=<VITE_ADMIN_ACCESS_KEY>#admin`
 
 ### Key Capabilities
 | Module | Functionality |

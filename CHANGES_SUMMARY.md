@@ -54,7 +54,7 @@
 
 2. **Navigate to admin portal:**
    ```
-   http://localhost:5173/?key=ashara-studio-2026#admin
+   http://localhost:5173/?key=<VITE_ADMIN_ACCESS_KEY>#admin
    ```
 
 3. **Log in with admin credentials:**
