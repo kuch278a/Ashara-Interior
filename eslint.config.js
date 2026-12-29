@@ -11,6 +11,7 @@ export default [
       'playwright-report/**',
       'test-results/**',
       'artifacts/**',
+      '.worktrees/**',
     ],
   },
   js.configs.recommended,
