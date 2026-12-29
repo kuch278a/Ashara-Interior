@@ -7,7 +7,8 @@ const SOCIAL_LINKS = {
   instagram: 'https://www.instagram.com/ashara_interiors?stkn=MXBmc2RnMTZzdnV2Nw==',
   tiktok: 'https://www.tiktok.com/@ashara_interiors?_r=1&_t=ZS-9AAGSt2AZRE',
   linkedin: 'https://www.linkedin.com/company/ashara-interiors',
-  phone: 'tel:+251959444546,+251910362425',
+  phone: 'tel:+251959444546',
+  phone2: 'tel:+251910362425',
   email: 'mailto:info@ashara.com',
 };
 
@@ -85,7 +86,8 @@ export default function Footer({ onNavigate }) {
 
           <div className="space-y-2 text-xs text-white/90">
             <h3 className="font-bold text-[16px] text-white mb-4">Contact</h3>
-            <p><a href={SOCIAL_LINKS.phone} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">+251 911 123 892</a></p>
+            <p><a href={SOCIAL_LINKS.phone} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">+251 959 444 546</a></p>
+            <p><a href={SOCIAL_LINKS.phone2} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">+251 910 362 425</a></p>
             <p className="pt-1"><a href={SOCIAL_LINKS.email} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">info@ashara.com</a></p>
           </div>
 

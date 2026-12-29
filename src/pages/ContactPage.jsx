@@ -4,7 +4,8 @@ import { Loader2, CheckCircle2, AlertCircle, Phone, Mail, MessageSquare, MapPin 
 import FormField from '../components/FormField';
 
 const CONTACT_INFO = [
-  { icon: Phone, label: 'Telephone', value: '+251 91 219 5768', href: 'tel:+251912195768' },
+  { icon: Phone, label: 'Telephone', value: '+251 959 444 546', href: 'tel:+251959444546' },
+  { icon: Phone, label: 'Telephone', value: '+251 910 362 425', href: 'tel:+251910362425' },
   { icon: Mail, label: 'Email', value: 'birukesayas911@gmail.com', href: 'mailto:birukesayas911@gmail.com' },
   { icon: MessageSquare, label: 'WhatsApp', value: '+251 90 763 6463', href: 'https://wa.me/251907636463' },
 ];
@@ -115,7 +116,7 @@ export default function ContactPage() {
             <h2 className="font-serif text-3xl sm:text-4xl text-ashara-teal dark:text-white font-normal tracking-wide">Contact</h2>
             <div className="space-y-5 text-[13px] sm:text-sm text-ashara-teal dark:text-white font-light">
               {CONTACT_INFO.map(({ icon: Icon, label, value, href }) => (
-                <div key={label} className="flex items-start gap-3.5">
+                <div key={href} className="flex items-start gap-3.5">
                   <Icon className="w-4 h-4 mt-1 shrink-0 stroke-[1.5]" aria-hidden="true" />
                   <p className="leading-snug">{label} <a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold rounded-sm">{value}</a></p>
                 </div>
