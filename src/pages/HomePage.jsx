@@ -7,7 +7,7 @@ import ProjectCard from '../components/ProjectCard';
 import SkeletonCard from '../components/SkeletonCard';
 import HeroSlideshow from '../components/HeroSlideshow';
 import TestimonialsCarousel from '../components/TestimonialsCarousel';
-import sortProjects from '../utils/sortProjects';
+import sortProjects, { sortHeroProjects } from '../utils/sortProjects';
 import { DEFAULT_TESTIMONIALS_LIST } from '../data/defaultData';
 import { getInitialProjects, subscribeToProjects, getInitialTestimonials, subscribeToTestimonials } from '../services/firebaseService';
 
@@ -23,12 +23,13 @@ const toCarouselTestimonials = (list) => {
 };
 
 export default function HomePage({ onNavigate, onSelectProject }) {
-  const [works, setWorks] = useState(() => getInitialProjects());
+  const [works, setWorks] = useState(() => sortProjects(getInitialProjects()));
   const [testimonials, setTestimonials] = useState(() => toCarouselTestimonials(getInitialTestimonials()));
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const heroWorks = works.filter((w) => w.isHero).length > 0 ? works.filter((w) => w.isHero) : works.slice(0, 10);
+  const heroFiltered = works.filter((w) => w.isHero);
+  const heroWorks = sortHeroProjects(heroFiltered.length > 0 ? heroFiltered : works.slice(0, 10));
   const explicitAccordion = works.filter((w) => w.isOurWorks);
   const baseAccordion = explicitAccordion.length > 0 ? explicitAccordion : (works.length > 10 ? works.slice(10, 16) : works.slice(0, 6));
   const accordionWorks = baseAccordion.length >= 6

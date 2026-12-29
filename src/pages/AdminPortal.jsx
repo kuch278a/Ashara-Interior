@@ -3,7 +3,7 @@ import {
   Users, Layers, Database, Plus,
   RefreshCw, ChevronRight, ArrowUpRight, Building2,
   CheckCircle2, SlidersHorizontal, Filter, Search, X,
-  LogOut, Quote, Menu, Download, UploadCloud
+  LogOut, Quote, Menu, Download, UploadCloud, Hash
 } from 'lucide-react';
 import {
   getConsultations, getDynamicProjects, saveProject, deleteProject,
@@ -12,6 +12,7 @@ import {
   getDynamicTestimonials, saveTestimonial, deleteTestimonial, subscribeToTestimonials,
   onAdminAuthStateChanged
 } from '../services/firebaseService';
+import sortProjects, { sortHeroProjects, toOrderNumber } from '../utils/sortProjects';
 
 import AdminLoginScreen      from './admin/AdminLoginScreen';
 import AdminProjectsTab      from './admin/AdminProjectsTab';
@@ -70,6 +71,7 @@ export default function AdminPortal({ onNavigate }) {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [projectCategoryFilter, setProjectCategoryFilter] = useState('ALL');
+  const [projectPlacementFilter, setProjectPlacementFilter] = useState('ALL');
   const [leadStatusFilter, setLeadStatusFilter] = useState('ALL');
   const [testimonialFilter, setTestimonialFilter] = useState('ALL');
 
@@ -178,21 +180,64 @@ export default function AdminPortal({ onNavigate }) {
   };
 
   const handleOpenNewProject = () => {
-    setEditingProject({ title: '', category: 'GOVERNMENTAL', tag: 'GOVERNMENTAL', subtitle: '', image: '', description: '' });
+    setEditingProject({
+      title: '', category: 'GOVERNMENTAL', tag: 'GOVERNMENTAL', subtitle: '', image: '', description: '',
+      isHero: false, isOurWorks: false, heroOrder: '', displayOrder: ''
+    });
     setProjectImageFile(null); setProjectImagePreview(''); setProjectGalleryFiles([]);
     setIsProjectModalOpen(true);
   };
 
   const handleOpenEditProject = (proj) => {
-    setEditingProject({ ...proj }); setProjectImageFile(null); setProjectImagePreview('');
+    setEditingProject({
+      ...proj,
+      heroOrder: toOrderNumber(proj.heroOrder) ?? '',
+      displayOrder: toOrderNumber(proj.displayOrder) ?? ''
+    });
+    setProjectImageFile(null); setProjectImagePreview('');
     setProjectGalleryFiles([]); setIsProjectModalOpen(true);
+  };
+
+  const handleQuickOrderUpdate = async (projectId, field, rawValue) => {
+    if (field !== 'displayOrder' && field !== 'heroOrder') return;
+    const target = projects.find((p) => String(p.id) === String(projectId));
+    if (!target) return;
+    const nextValue = toOrderNumber(rawValue);
+    const prevValue = toOrderNumber(target[field]);
+    if (nextValue === prevValue) return;
+
+    const updatedProject = { ...target, [field]: nextValue };
+    setProjects((prev) => prev.map((p) => String(p.id) === String(projectId) ? updatedProject : p));
+    try {
+      const result = await saveProject(updatedProject);
+      if (result.success === false) {
+        setProjects((prev) => prev.map((p) => String(p.id) === String(projectId) ? target : p));
+        showToast('Error updating order: ' + (result.error || 'Please try again.'), 'error');
+        return;
+      }
+      const label = field === 'heroOrder' ? 'Hero #' : 'Project #';
+      const cloudNote = result.isLive === false ? ' (saved locally only)' : '';
+      showToast(
+        nextValue !== null
+          ? `${label}${nextValue} assigned to "${target.title}"${cloudNote}`
+          : `${label} cleared for "${target.title}"${cloudNote}`
+      );
+      await loadAllData();
+    } catch {
+      setProjects((prev) => prev.map((p) => String(p.id) === String(projectId) ? target : p));
+      showToast('Error updating project order', 'error');
+    }
   };
 
   const handleSaveProject = async (e) => {
     e.preventDefault(); if (!editingProject) return;
     setUploadStatus({ active: true, stage: 'Preparing project data...', percent: 5 });
     try {
-      let projectData = { ...editingProject };
+      let projectData = {
+        ...editingProject,
+        heroOrder: toOrderNumber(editingProject.heroOrder),
+        displayOrder: toOrderNumber(editingProject.displayOrder),
+      };
       if (projectImageFile) {
         const r = await uploadImage(projectImageFile, 'projects', (p) => {
           const fp = p.stage === 'done' ? 100 : p.percent;
@@ -341,10 +386,22 @@ export default function AdminPortal({ onNavigate }) {
   };
 
   const newLeadsCount = useMemo(() => leads.filter(l => (l.status || 'new').toLowerCase() === 'new').length, [leads]);
-  const filteredProjects = useMemo(() => projects.filter(p => {
-    const s = !searchQuery || (p.title||'').toLowerCase().includes(searchQuery.toLowerCase()) || (p.subtitle||'').toLowerCase().includes(searchQuery.toLowerCase()) || (p.description||'').toLowerCase().includes(searchQuery.toLowerCase());
-    return s && (projectCategoryFilter === 'ALL' || (p.category||p.tag||'').toUpperCase().includes(projectCategoryFilter));
-  }), [projects, searchQuery, projectCategoryFilter]);
+  const heroProjectsCount = useMemo(() => projects.filter(p => p.isHero).length, [projects]);
+  const ourWorksProjectsCount = useMemo(() => projects.filter(p => p.isOurWorks).length, [projects]);
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    const matches = projects.filter(p => {
+      const s = !searchQuery || (p.title||'').toLowerCase().includes(q) || (p.subtitle||'').toLowerCase().includes(q) || (p.description||'').toLowerCase().includes(q);
+      const matchesCat = projectCategoryFilter === 'ALL' || (p.category||p.tag||'').toUpperCase().includes(projectCategoryFilter);
+      const matchesPlacement =
+        projectPlacementFilter === 'ALL' ||
+        (projectPlacementFilter === 'HERO' && Boolean(p.isHero)) ||
+        (projectPlacementFilter === 'OUR_WORKS' && Boolean(p.isOurWorks));
+      return s && matchesCat && matchesPlacement;
+    });
+    return projectPlacementFilter === 'HERO' ? sortHeroProjects(matches) : sortProjects(matches);
+  }, [projects, searchQuery, projectCategoryFilter, projectPlacementFilter]);
 
   const filteredLeads = useMemo(() => leads.filter(l => {
     const s = !searchQuery || (l.fullName||'').toLowerCase().includes(searchQuery.toLowerCase()) || (l.email||'').toLowerCase().includes(searchQuery.toLowerCase()) || (l.telephone||'').toLowerCase().includes(searchQuery.toLowerCase()) || (l.enquiry||l.message||'').toLowerCase().includes(searchQuery.toLowerCase());
@@ -502,8 +559,16 @@ export default function AdminPortal({ onNavigate }) {
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 sm:ml-auto">
             {activeTab === 'projects' && (
-              <FilterSelect icon={Filter} value={projectCategoryFilter} onChange={(e) => setProjectCategoryFilter(e.target.value)}
-                options={[{ value: 'ALL', label: `All Categories (${projects.length})` }, ...PROJECT_CATEGORY_OPTIONS]} />
+              <>
+                <FilterSelect icon={Hash} value={projectPlacementFilter} onChange={(e) => setProjectPlacementFilter(e.target.value)}
+                  options={[
+                    { value: 'ALL', label: `All Placements (${projects.length})` },
+                    { value: 'HERO', label: `Hero Section (${heroProjectsCount})` },
+                    { value: 'OUR_WORKS', label: `Our Works (${ourWorksProjectsCount})` },
+                  ]} />
+                <FilterSelect icon={Filter} value={projectCategoryFilter} onChange={(e) => setProjectCategoryFilter(e.target.value)}
+                  options={[{ value: 'ALL', label: `All Categories (${projects.length})` }, ...PROJECT_CATEGORY_OPTIONS]} />
+              </>
             )}
             {activeTab === 'testimonials' && (
               <FilterSelect icon={Filter} value={testimonialFilter} onChange={(e) => setTestimonialFilter(e.target.value)}
@@ -517,7 +582,18 @@ export default function AdminPortal({ onNavigate }) {
         </div>
 
         {/* Tab Content */}
-        {activeTab === 'projects' && <AdminProjectsTab filteredProjects={filteredProjects} searchQuery={searchQuery} onOpenNew={handleOpenNewProject} onOpenEdit={handleOpenEditProject} onDelete={setDeleteConfirm} />}
+        {activeTab === 'projects' && (
+          <AdminProjectsTab
+            filteredProjects={filteredProjects}
+            allProjects={projects}
+            searchQuery={searchQuery}
+            hasActiveFilter={projectCategoryFilter !== 'ALL' || projectPlacementFilter !== 'ALL'}
+            onOpenNew={handleOpenNewProject}
+            onOpenEdit={handleOpenEditProject}
+            onDelete={setDeleteConfirm}
+            onQuickOrderUpdate={handleQuickOrderUpdate}
+          />
+        )}
         {activeTab === 'leads' && <AdminLeadsTab filteredLeads={filteredLeads} searchQuery={searchQuery} copiedId={copiedId} onCopy={handleCopy} onUpdateStatus={handleUpdateLeadStatus} onDelete={setDeleteConfirm} />}
         {activeTab === 'testimonials' && <AdminTestimonialsTab filteredTestimonials={filteredTestimonials} searchQuery={searchQuery} projects={projects} onOpenNew={handleOpenNewTestimonial} onOpenEdit={handleOpenEditTestimonial} onDelete={setDeleteConfirm} />}
       </main>
@@ -533,6 +609,7 @@ export default function AdminPortal({ onNavigate }) {
       {isProjectModalOpen && (
         <AdminProjectModal
           editingProject={editingProject} setEditingProject={setEditingProject}
+          projects={projects}
           projectImageFile={projectImageFile} setProjectImageFile={setProjectImageFile}
           projectImagePreview={projectImagePreview} setProjectImagePreview={setProjectImagePreview}
           projectGalleryFiles={projectGalleryFiles} setProjectGalleryFiles={setProjectGalleryFiles}

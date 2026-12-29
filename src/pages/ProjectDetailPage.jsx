@@ -3,6 +3,7 @@ import SectionTitle from '../components/SectionTitle';
 import ProjectCard from '../components/ProjectCard';
 import { DEFAULT_PROJECTS_LIST } from '../data/defaultData';
 import { getInitialProjects, subscribeToProjects } from '../services/firebaseService';
+import sortProjects from '../utils/sortProjects';
 
 const EDITORIAL_FALLBACKS = [
   'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=90',
@@ -16,10 +17,10 @@ const EDITORIAL_FALLBACKS = [
 ];
 
 export default function ProjectDetailPage({ onNavigate, onSelectProject, project }) {
-  const [allProjects, setAllProjects] = useState(() => getInitialProjects());
+  const [allProjects, setAllProjects] = useState(() => sortProjects(getInitialProjects()));
 
   useEffect(() => {
-    const unsub = subscribeToProjects((list) => Array.isArray(list) && setAllProjects(list));
+    const unsub = subscribeToProjects((list) => Array.isArray(list) && setAllProjects(sortProjects(list)));
     return () => typeof unsub === 'function' && unsub();
   }, []);
 

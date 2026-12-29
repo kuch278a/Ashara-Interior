@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import {
   X, Save, Loader2, Upload, CheckCircle,
-  Plus, Trash2, ArrowLeft, ArrowRight, Link2
+  Plus, Trash2, ArrowLeft, ArrowRight, Link2, Hash
 } from 'lucide-react';
 import { isHeicFile, convertHeicToJpeg } from '../../utils/imageOptimizer';
+import { toOrderNumber } from '../../utils/sortProjects';
 
 const ALLOWED_TYPES = [
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
@@ -22,6 +23,7 @@ const labelCls = "block text-[10px] uppercase tracking-wider font-bold text-asha
 
 export default function AdminProjectModal({
   editingProject, setEditingProject,
+  projects = [],
   projectImageFile, setProjectImageFile,
   projectImagePreview, setProjectImagePreview,
   projectGalleryFiles, setProjectGalleryFiles,
@@ -40,6 +42,25 @@ export default function AdminProjectModal({
 
   const gallery = editingProject.gallery || [];
   const totalGallery = gallery.length + projectGalleryFiles.length;
+
+  const currentHeroOrder = toOrderNumber(editingProject.heroOrder);
+  const currentDisplayOrder = toOrderNumber(editingProject.displayOrder);
+  const duplicateHeroProject = editingProject.isHero && currentHeroOrder !== null
+    ? projects.find((p) => String(p.id) !== String(editingProject.id) && p.isHero && toOrderNumber(p.heroOrder) === currentHeroOrder)
+    : null;
+  const duplicateDisplayProject = currentDisplayOrder !== null
+    ? projects.find((p) => String(p.id) !== String(editingProject.id) && toOrderNumber(p.displayOrder) === currentDisplayOrder)
+    : null;
+
+  const handleOrderChange = (field, raw) => {
+    if (raw === '') {
+      setEditingProject({ ...editingProject, [field]: '' });
+      return;
+    }
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed) || parsed < 1) return;
+    setEditingProject({ ...editingProject, [field]: parsed });
+  };
 
   const addGalleryUrl = () => {
     const trimmed = newUrl.trim();
@@ -83,8 +104,25 @@ export default function AdminProjectModal({
                   <img src={projectImagePreview || editingProject.image || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'} alt="Preview"
                     className="w-full h-full object-cover"
                     onError={(e) => { e.target.onerror = null; e.target.src = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'; }} />
-                  <div className="absolute top-2.5 left-2.5 bg-black/75 text-white text-[9px] uppercase tracking-wider px-2 py-0.5 font-semibold rounded-sm">
-                    {editingProject.category || 'GOVERNMENTAL'}
+                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 items-center">
+                    <div className="bg-black/75 text-white text-[9px] uppercase tracking-wider px-2 py-0.5 font-semibold rounded-sm">
+                      {editingProject.category || 'GOVERNMENTAL'}
+                    </div>
+                    {currentDisplayOrder !== null && (
+                      <div className="bg-ashara-teal text-white text-[9px] font-mono font-bold px-2 py-0.5 rounded-sm">
+                        #{currentDisplayOrder}
+                      </div>
+                    )}
+                    {editingProject.isHero && (
+                      <div className="bg-ashara-gold/95 text-ashara-dark text-[9px] uppercase tracking-wider px-2 py-0.5 font-bold rounded-sm">
+                        {currentHeroOrder !== null ? `Hero #${currentHeroOrder}` : 'Hero'}
+                      </div>
+                    )}
+                    {editingProject.isOurWorks && (
+                      <div className="bg-emerald-600/95 text-white text-[9px] uppercase tracking-wider px-2 py-0.5 font-bold rounded-sm">
+                        Our Works
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="p-4 space-y-1.5">
@@ -112,16 +150,86 @@ export default function AdminProjectModal({
                   <input type="text" value={editingProject.subtitle || ''} onChange={(e) => setEditingProject({ ...editingProject, subtitle: e.target.value })} className={inputCls} placeholder="e.g., CIVIC HEADQUARTERS" />
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  { k: 'isHero', label: 'Show in Hero Section' },
-                  { k: 'isOurWorks', label: 'Show in Our Works Section' }
-                ].map(({ k, label }) => (
-                  <label key={k} className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" checked={Boolean(editingProject[k])} onChange={(e) => setEditingProject({ ...editingProject, [k]: e.target.checked })} className="w-4 h-4 text-ashara-teal border-gray-300 rounded focus:ring-ashara-teal" />
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-ashara-teal dark:text-white">{label}</span>
-                  </label>
-                ))}
+              <div className="space-y-2.5 p-3.5 bg-gray-50/80 dark:bg-white/[0.03] border border-gray-200 dark:border-white/10 rounded-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-wider font-bold text-ashara-teal dark:text-white flex items-center gap-1.5">
+                    <Hash className="w-3.5 h-3.5 text-ashara-gold" />
+                    Placement & Display Order
+                  </span>
+                  <span className="text-[9px] text-ashara-teal/65 dark:text-white/60">Lower numbers appear first</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Hero Section Placement & Order */}
+                  <div className="p-3 bg-white dark:bg-[#070E18]/60 border border-gray-200 dark:border-white/10 rounded-sm space-y-2.5">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProject.isHero)}
+                        onChange={(e) => setEditingProject({ ...editingProject, isHero: e.target.checked })}
+                        className="w-4 h-4 text-ashara-teal border-gray-300 rounded focus:ring-ashara-teal"
+                      />
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-ashara-teal dark:text-white">Show in Hero Section</span>
+                    </label>
+                    <div className={`space-y-1 transition-opacity ${editingProject.isHero ? 'opacity-100' : 'opacity-45'}`}>
+                      <label htmlFor="project-hero-order" className="block text-[9px] uppercase tracking-wider font-semibold text-ashara-teal/80 dark:text-white/75">
+                        Hero Slide #
+                      </label>
+                      <input
+                        id="project-hero-order"
+                        type="number"
+                        min="1"
+                        step="1"
+                        disabled={!editingProject.isHero}
+                        value={editingProject.heroOrder ?? ''}
+                        onChange={(e) => handleOrderChange('heroOrder', e.target.value)}
+                        placeholder={editingProject.isHero ? 'Auto (e.g. 1, 2, 3)' : 'Enable Hero first'}
+                        className="w-full px-3 py-1.5 bg-gray-50 dark:bg-white/5 border border-gray-300 dark:border-white/10 text-xs font-mono text-ashara-teal dark:text-white rounded-sm focus:outline-none focus:border-ashara-teal dark:focus:border-ashara-gold disabled:cursor-not-allowed"
+                      />
+                      {duplicateHeroProject && (
+                        <p className="text-[10px] text-amber-600 dark:text-amber-400 leading-tight">
+                          Also Hero #{currentHeroOrder}: “{duplicateHeroProject.title}”
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Projects / Our Works Placement & Order */}
+                  <div className="p-3 bg-white dark:bg-[#070E18]/60 border border-gray-200 dark:border-white/10 rounded-sm space-y-2.5">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProject.isOurWorks)}
+                        onChange={(e) => setEditingProject({ ...editingProject, isOurWorks: e.target.checked })}
+                        className="w-4 h-4 text-ashara-teal border-gray-300 rounded focus:ring-ashara-teal"
+                      />
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-ashara-teal dark:text-white">Show in Our Works Section</span>
+                    </label>
+                    <div className="space-y-1">
+                      <label htmlFor="project-display-order" className="block text-[9px] uppercase tracking-wider font-semibold text-ashara-teal/80 dark:text-white/75">
+                        Project / Our Works #
+                      </label>
+                      <input
+                        id="project-display-order"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={editingProject.displayOrder ?? ''}
+                        onChange={(e) => handleOrderChange('displayOrder', e.target.value)}
+                        placeholder="Auto (e.g. 1, 2, 3)"
+                        className="w-full px-3 py-1.5 bg-gray-50 dark:bg-white/5 border border-gray-300 dark:border-white/10 text-xs font-mono text-ashara-teal dark:text-white rounded-sm focus:outline-none focus:border-ashara-teal dark:focus:border-ashara-gold"
+                      />
+                      {duplicateDisplayProject && (
+                        <p className="text-[10px] text-amber-600 dark:text-amber-400 leading-tight">
+                          Also Project #{currentDisplayOrder}: “{duplicateDisplayProject.title}”
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[10px] text-ashara-teal/70 dark:text-white/60 leading-relaxed">
+                  Assign <strong>1, 2, 3…</strong> to control exact order. Leave blank for automatic ordering after numbered projects.
+                </p>
               </div>
               <div>
                 <label className={labelCls}>Architectural Narrative *</label>

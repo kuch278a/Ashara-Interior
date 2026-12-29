@@ -13,7 +13,7 @@ const LOAD_STATE = {
 };
 
 export default function ProjectsPage({ onSelectProject }) {
-  const [projects, setProjects] = useState(() => getInitialProjects());
+  const [projects, setProjects] = useState(() => sortProjects(getInitialProjects()));
   const [loadState, setLoadState] = useState(LOAD_STATE.LOADING);
 
   useEffect(() => {

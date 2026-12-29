@@ -15,7 +15,7 @@ const ACCORDIONS = [
 
 export default function ServicesPage({ onNavigate, onSelectProject }) {
   const [openIndex, setOpenIndex] = useState(3);
-  const [projects, setProjects] = useState(() => getInitialProjects());
+  const [projects, setProjects] = useState(() => sortProjects(getInitialProjects()));
 
   useEffect(() => {
     const unsub = subscribeToProjects((data) => Array.isArray(data) && setProjects(sortProjects(data)));

@@ -10,7 +10,7 @@ import ourServiceImg from '../assets/our_service.jpg';
 import visionImg from '../assets/projects/stitched_adama_lounge.jpeg';
 
 export default function AboutPage({ onNavigate, onSelectProject }) {
-  const [projects, setProjects] = useState(() => getInitialProjects());
+  const [projects, setProjects] = useState(() => sortProjects(getInitialProjects()));
 
   useEffect(() => {
     const unsub = subscribeToProjects((data) => Array.isArray(data) && setProjects(sortProjects(data)));
