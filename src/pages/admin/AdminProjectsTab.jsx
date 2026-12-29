@@ -169,15 +169,13 @@ export default function AdminProjectsTab({
                           isDuplicate={isDisplayDup}
                           onCommit={(val) => onQuickOrderUpdate(proj.id, 'displayOrder', val)}
                         />
-                        {proj.isHero && (
-                          <OrderInput
-                            label="Hero #"
-                            value={proj.heroOrder}
-                            projectTitle={proj.title}
-                            isDuplicate={isHeroDup}
-                            onCommit={(val) => onQuickOrderUpdate(proj.id, 'heroOrder', val)}
-                          />
-                        )}
+                        <OrderInput
+                          label="Hero #"
+                          value={proj.heroOrder}
+                          projectTitle={proj.title}
+                          isDuplicate={isHeroDup}
+                          onCommit={(val) => onQuickOrderUpdate(proj.id, 'heroOrder', val)}
+                        />
                       </div>
                     )}
 

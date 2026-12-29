@@ -235,7 +235,12 @@ export default function AdminPortal({ onNavigate }) {
     const prevValue = toOrderNumber(target[field]);
     if (nextValue === prevValue) return;
 
-    const updatedProject = { ...target, [field]: nextValue };
+    const addedToHero = field === 'heroOrder' && nextValue !== null && !target.isHero;
+    const updatedProject = {
+      ...target,
+      [field]: nextValue,
+      ...(addedToHero ? { isHero: true } : {}),
+    };
     setProjects((prev) => prev.map((p) => String(p.id) === String(projectId) ? updatedProject : p));
     try {
       const result = await saveProject(updatedProject);
@@ -245,10 +250,11 @@ export default function AdminPortal({ onNavigate }) {
         return;
       }
       const label = field === 'heroOrder' ? 'Hero #' : 'Project #';
+      const heroNote = addedToHero ? ' (added to Hero)' : '';
       const cloudNote = result.isLive === false ? ' (saved locally only)' : '';
       showToast(
         nextValue !== null
-          ? `${label}${nextValue} assigned to "${target.title}"${cloudNote}`
+          ? `${label}${nextValue} assigned to "${target.title}"${heroNote}${cloudNote}`
           : `${label} cleared for "${target.title}"${cloudNote}`
       );
       await loadAllData();

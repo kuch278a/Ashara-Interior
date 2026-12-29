@@ -46,7 +46,7 @@ export default function AdminProjectModal({
 
   const currentHeroOrder = toOrderNumber(editingProject.heroOrder);
   const currentDisplayOrder = toOrderNumber(editingProject.displayOrder);
-  const duplicateHeroProject = editingProject.isHero && currentHeroOrder !== null
+  const duplicateHeroProject = currentHeroOrder !== null
     ? projects.find((p) => String(p.id) !== String(editingProject.id) && p.isHero && toOrderNumber(p.heroOrder) === currentHeroOrder)
     : null;
   const duplicateDisplayProject = currentDisplayOrder !== null
@@ -60,7 +60,11 @@ export default function AdminProjectModal({
     }
     const parsed = parseInt(raw, 10);
     if (Number.isNaN(parsed) || parsed < 1) return;
-    setEditingProject({ ...editingProject, [field]: parsed });
+    setEditingProject({
+      ...editingProject,
+      [field]: parsed,
+      ...(field === 'heroOrder' ? { isHero: true } : {}),
+    });
   };
 
   const addGalleryUrl = () => {
@@ -175,7 +179,7 @@ export default function AdminProjectModal({
                       />
                       <span className="text-[10px] uppercase tracking-wider font-bold text-ashara-teal dark:text-white">Show in Hero Section</span>
                     </label>
-                    <div className={`space-y-1 transition-opacity ${editingProject.isHero ? 'opacity-100' : 'opacity-45'}`}>
+                    <div className="space-y-1">
                       <label htmlFor="project-hero-order" className="block text-[9px] uppercase tracking-wider font-semibold text-ashara-teal/80 dark:text-white/75">
                         Hero Slide #
                       </label>
@@ -184,11 +188,10 @@ export default function AdminProjectModal({
                         type="number"
                         min="1"
                         step="1"
-                        disabled={!editingProject.isHero}
                         value={editingProject.heroOrder ?? ''}
                         onChange={(e) => handleOrderChange('heroOrder', e.target.value)}
-                        placeholder={editingProject.isHero ? 'Auto (e.g. 1, 2, 3)' : 'Enable Hero first'}
-                        className="w-full px-3 py-1.5 bg-gray-50 dark:bg-white/5 border border-gray-300 dark:border-white/10 text-xs font-mono text-ashara-teal dark:text-white rounded-sm focus:outline-none focus:border-ashara-teal dark:focus:border-ashara-gold disabled:cursor-not-allowed"
+                        placeholder="Auto (e.g. 1, 2, 3)"
+                        className="w-full px-3 py-1.5 bg-gray-50 dark:bg-white/5 border border-gray-300 dark:border-white/10 text-xs font-mono text-ashara-teal dark:text-white rounded-sm focus:outline-none focus:border-ashara-teal dark:focus:border-ashara-gold"
                       />
                       {duplicateHeroProject && (
                         <p className="text-[10px] text-amber-600 dark:text-amber-400 leading-tight">
