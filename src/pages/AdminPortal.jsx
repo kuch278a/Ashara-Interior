@@ -183,17 +183,32 @@ export default function AdminPortal({ onNavigate }) {
   };
 
   const handleLoginSubmit = async (e) => {
-    e.preventDefault(); setLoginError(''); setIsLoggingIn(true);
+    e.preventDefault();
+    setLoginError('');
+    setIsLoggingIn(true);
     try {
       const res = await loginAdminUser(loginEmail, loginPassword);
-      if (res.success) { setAdminUser(res.user); setAuthVerified(true); showToast(`Welcome back, ${res.user.name || 'Studio Director'}`); }
-      else { setLoginError(res.error || 'Invalid director credentials'); }
-    } catch { setLoginError('Authentication failed. Please verify connection and credentials.'); }
-    finally { setIsLoggingIn(false); }
+      if (res.success) {
+        setAdminUser(res.user);
+        setAuthVerified(true);
+        setLoginEmail('');
+        setLoginPassword('');
+        showToast(`Welcome back, ${res.user.name || 'Studio Director'}`);
+      } else {
+        setLoginError(res.error || 'Invalid credentials');
+      }
+    } catch {
+      setLoginError('Authentication failed. Please verify connection and credentials.');
+    } finally {
+      setIsLoggingIn(false);
+    }
   };
 
   const handleLogout = async () => {
-    await logoutAdminUser(); setAdminUser(null); setLoginEmail(''); setLoginPassword('');
+    await logoutAdminUser();
+    setAdminUser(null);
+    setLoginEmail('');
+    setLoginPassword('');
     showToast('Signed out of Studio Atelier', 'info');
   };
 
@@ -472,10 +487,14 @@ export default function AdminPortal({ onNavigate }) {
   if (!adminUser || !authVerified) {
     return (
       <AdminLoginScreen
-        loginEmail={loginEmail} setLoginEmail={setLoginEmail}
-        loginPassword={loginPassword} setLoginPassword={setLoginPassword}
-        loginError={loginError} isLoggingIn={isLoggingIn}
-        onSubmit={handleLoginSubmit} onNavigate={onNavigate}
+        loginEmail={loginEmail}
+        setLoginEmail={setLoginEmail}
+        loginPassword={loginPassword}
+        setLoginPassword={setLoginPassword}
+        loginError={loginError}
+        isLoggingIn={isLoggingIn}
+        onSubmit={handleLoginSubmit}
+        onNavigate={onNavigate}
       />
     );
   }

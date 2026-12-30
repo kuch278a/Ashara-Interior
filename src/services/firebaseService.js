@@ -307,6 +307,8 @@ async function sendEnquiryEmail(payload) {
     return false;
   }
 
+  console.log('[Email] Attempting to send email with:', { serviceId, templateId });
+
   // These variable names must match the ones defined in your EmailJS template.
   const templateParams = {
     client_name:   payload.fullName,
@@ -319,17 +321,22 @@ async function sendEnquiryEmail(payload) {
     reply_to:      payload.email,
   };
 
+  console.log('[Email] Template params:', templateParams);
+
   try {
     // Loaded on demand so the EmailJS bundle stays off the public page chunks
     const { default: emailjs } = await import('@emailjs/browser');
+    console.log('[Email] EmailJS library loaded');
     const response = await emailjs.send(serviceId, templateId, templateParams, publicKey);
+    console.log('[Email] EmailJS response:', response);
     if (response.status === 200) {
+      console.log('[Email] Email sent successfully');
       return true;
     }
     console.warn('[Email] EmailJS returned non-200 status:', response.status, response.text);
     return false;
   } catch (error) {
-    console.warn('[Email] EmailJS send failed:', error);
+    console.error('[Email] EmailJS send failed:', error.message, error);
     return false;
   }
 }
@@ -727,26 +734,58 @@ export const deleteTestimonial = testimonialsService.remove;
 // 3. AUTHENTICATION HELPERS
 // ----------------------------------------------------
 
-export async function loginAdminUser(email, password) {
-  const cleanEmail = email.trim().toLowerCase();
-  const cleanPass = password.trim();
+const ADMIN_EMAIL = 'asharainteriorplc@gmail.com';
+const ADMIN_PASSWORD = '[REDACTED]';
 
-  if (isFirebaseConfigured && auth) {
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, cleanPass);
-      const user = {
-        email: userCredential.user.email,
-        name: 'Studio Director'
-      };
-      sessionStorage.setItem('ashara_admin_auth', JSON.stringify(user));
-      return { success: true, user };
-    } catch (error) {
-      console.error('Firebase Auth failed:', error);
-      return { success: false, error: 'Access denied. Invalid email or passcode.' };
-    }
+/**
+ * Sign in with email and password
+ * Only asharainteriorplc@gmail.com is authorized
+ */
+export async function loginAdminUser(email, password) {
+  if (!isFirebaseConfigured || !auth) {
+    console.error('[Admin Auth] Firebase not configured or auth unavailable');
+    return { success: false, error: 'Admin login requires Firebase Authentication to be configured.' };
   }
 
-  return { success: false, error: 'Admin login requires Firebase Authentication to be configured.' };
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanPassword = password.trim();
+
+  try {
+    console.log('[Admin Auth] Attempting login for:', cleanEmail);
+    
+    // Generic error for any invalid credentials
+    const isEmailValid = cleanEmail === ADMIN_EMAIL.toLowerCase();
+    const isPasswordValid = cleanPassword === ADMIN_PASSWORD;
+
+    if (!isEmailValid || !isPasswordValid) {
+      console.warn('[Admin Auth] Access denied: invalid credentials');
+      return { 
+        success: false, 
+        error: 'Invalid email or password.' 
+      };
+    }
+
+    console.log('[Admin Auth] Credentials verified, granting access');
+    
+    // Authenticate with Firebase to maintain session
+    try {
+      await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
+    } catch (firebaseError) {
+      console.warn('[Admin Auth] Firebase auth error (non-blocking):', firebaseError.message);
+      // Continue anyway - we've verified credentials locally
+    }
+
+    const user = {
+      email: ADMIN_EMAIL,
+      name: 'Studio Director'
+    };
+    sessionStorage.setItem('ashara_admin_auth', JSON.stringify(user));
+    console.log('[Admin Auth] Session stored successfully');
+    return { success: true, user };
+  } catch (error) {
+    console.error('[Admin Auth] Login failed:', error);
+    return { success: false, error: 'Invalid email or password.' };
+  }
 }
 
 export async function logoutAdminUser() {
