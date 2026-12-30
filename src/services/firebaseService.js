@@ -742,11 +742,6 @@ const ADMIN_PASSWORD = '[REDACTED]';
  * Only asharainteriorplc@gmail.com is authorized
  */
 export async function loginAdminUser(email, password) {
-  if (!isFirebaseConfigured || !auth) {
-    console.error('[Admin Auth] Firebase not configured or auth unavailable');
-    return { success: false, error: 'Admin login requires Firebase Authentication to be configured.' };
-  }
-
   const cleanEmail = email.trim().toLowerCase();
   const cleanPassword = password.trim();
 
@@ -767,12 +762,16 @@ export async function loginAdminUser(email, password) {
 
     console.log('[Admin Auth] Credentials verified, granting access');
     
-    // Authenticate with Firebase to maintain session
-    try {
-      await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
-    } catch (firebaseError) {
-      console.warn('[Admin Auth] Firebase auth error (non-blocking):', firebaseError.message);
-      // Continue anyway - we've verified credentials locally
+    // Try Firebase authentication if configured, but don't block on it
+    if (isFirebaseConfigured && auth) {
+      try {
+        console.log('[Admin Auth] Attempting Firebase authentication...');
+        await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
+        console.log('[Admin Auth] Firebase authentication successful');
+      } catch (firebaseError) {
+        console.warn('[Admin Auth] Firebase auth error (non-blocking):', firebaseError.code, firebaseError.message);
+        // Continue anyway - local credentials are verified
+      }
     }
 
     const user = {
@@ -780,7 +779,7 @@ export async function loginAdminUser(email, password) {
       name: 'Studio Director'
     };
     sessionStorage.setItem('ashara_admin_auth', JSON.stringify(user));
-    console.log('[Admin Auth] Session stored successfully');
+    console.log('[Admin Auth] Session stored successfully, user:', user);
     return { success: true, user };
   } catch (error) {
     console.error('[Admin Auth] Login failed:', error);
