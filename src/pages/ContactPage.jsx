@@ -6,7 +6,7 @@ import FormField from '../components/FormField';
 const CONTACT_INFO = [
   { icon: Phone, label: 'Telephone', value: '+251 959 444 546', href: 'tel:+251959444546' },
   { icon: Phone, label: 'Telephone', value: '+251 910 362 425', href: 'tel:+251910362425' },
-  { icon: Mail, label: 'Email', value: 'birukesayas911@gmail.com', href: 'mailto:birukesayas911@gmail.com' },
+  { icon: Mail, label: 'Email', value: 'asharainteriorplc@gmail.com', href: 'mailto:asharainteriorplc@gmail.com' },
   { icon: MessageSquare, label: 'WhatsApp', value: '+251 959 444 546', href: 'https://wa.me/251959444546' },
 ];
 

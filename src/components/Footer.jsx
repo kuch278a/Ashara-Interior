@@ -9,7 +9,7 @@ const SOCIAL_LINKS = {
   linkedin: 'https://www.linkedin.com/company/ashara-interiors',
   phone: 'tel:+251959444546',
   phone2: 'tel:+251910362425',
-  email: 'mailto:info@ashara.com',
+  email: 'mailto:asharainteriorplc@gmail.com',
 };
 
 const NAV_ITEMS = [
@@ -88,7 +88,7 @@ export default function Footer({ onNavigate }) {
             <h3 className="font-bold text-[16px] text-white mb-4">Contact</h3>
             <p><a href={SOCIAL_LINKS.phone} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">+251 959 444 546</a></p>
             <p><a href={SOCIAL_LINKS.phone2} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">+251 910 362 425</a></p>
-            <p className="pt-1"><a href={SOCIAL_LINKS.email} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">info@ashara.com</a></p>
+            <p className="pt-1"><a href={SOCIAL_LINKS.email} className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold">asharainteriorplc@gmail.com</a></p>
           </div>
 
           <div className="space-y-2 text-xs text-white/90">
