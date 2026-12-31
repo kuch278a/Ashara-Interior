@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
   X, Save, Loader2, Upload, CheckCircle,
-  Plus, Trash2, ArrowLeft, ArrowRight, Link2, Hash
+  Plus, Trash2, ArrowLeft, ArrowRight, Link2, Hash, Edit3
 } from 'lucide-react';
 import { isHeicFile, convertHeicToJpeg } from '../../utils/imageOptimizer';
 import { toOrderNumber } from '../../utils/sortProjects';
 import { isSafeImageUrl } from '../../services/localCache';
+import ImageEditorModal from '../../components/ImageEditorModal';
 
 const ALLOWED_TYPES = [
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
@@ -32,6 +33,9 @@ export default function AdminProjectModal({
 }) {
   const [newUrl, setNewUrl] = useState('');
   const [isConvertingHeic, setIsConvertingHeic] = useState(false);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editingGalleryIndex, setEditingGalleryIndex] = useState(null);
+  
   if (!editingProject) return null;
 
   const isBusy = uploadStatus.active || isConvertingHeic;
@@ -84,6 +88,34 @@ export default function AdminProjectModal({
     const reordered = [...gallery];
     [reordered[idx], reordered[target]] = [reordered[target], reordered[idx]];
     setEditingProject({ ...editingProject, gallery: reordered });
+  };
+
+  const handleEditGalleryImage = (idx) => {
+    setEditingGalleryIndex(idx);
+    setIsEditorOpen(true);
+  };
+
+  const handleSaveEditedImage = (editedData) => {
+    if (editingGalleryIndex === null) return;
+    
+    // If it's a file, convert to data URL and add to gallery
+    if (editedData?.file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const updatedGallery = [...gallery];
+        updatedGallery[editingGalleryIndex] = reader.result;
+        setEditingProject({ ...editingProject, gallery: updatedGallery });
+        setIsEditorOpen(false);
+        setEditingGalleryIndex(null);
+      };
+      reader.readAsDataURL(editedData.file);
+    } else if (editedData?.dataUrl) {
+      const updatedGallery = [...gallery];
+      updatedGallery[editingGalleryIndex] = editedData.dataUrl;
+      setEditingProject({ ...editingProject, gallery: updatedGallery });
+      setIsEditorOpen(false);
+      setEditingGalleryIndex(null);
+    }
   };
 
   return (
@@ -267,9 +299,11 @@ export default function AdminProjectModal({
                         </p>
                       </div>
                     </div>
-                    <button type="button" onClick={() => { setProjectImageFile(null); setProjectImagePreview(''); }} className="text-ashara-teal dark:text-white hover:text-rose-500 dark:hover:text-rose-400 p-1.5 text-xs flex items-center gap-1 shrink-0" title="Remove file">
-                      <X className="w-3.5 h-3.5" /><span>Remove</span>
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button type="button" onClick={() => { setProjectImageFile(null); setProjectImagePreview(''); }} className="text-ashara-teal dark:text-white hover:text-rose-500 dark:hover:text-rose-400 p-1.5 text-xs flex items-center gap-1 shrink-0" title="Remove file">
+                        <X className="w-3.5 h-3.5" /><span>Remove</span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <label className={`flex flex-col items-center justify-center gap-1.5 w-full p-4 bg-gray-50 dark:bg-white/5 border-2 border-dashed border-gray-300 dark:border-white/15 hover:border-ashara-teal dark:hover:border-ashara-gold text-ashara-teal dark:text-white transition-all duration-200 group rounded-sm ${isConvertingHeic ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}>
@@ -329,6 +363,7 @@ export default function AdminProjectModal({
                             <div className="flex items-center gap-0.5 shrink-0">
                               <button type="button" disabled={idx === 0} onClick={() => moveGalleryUrl(idx, -1)} className="p-1 text-ashara-teal dark:text-white hover:bg-gray-200 dark:hover:bg-white/10 rounded-sm disabled:opacity-20" title="Move left/up"><ArrowLeft className="w-3.5 h-3.5" /></button>
                               <button type="button" disabled={idx === gallery.length - 1} onClick={() => moveGalleryUrl(idx, 1)} className="p-1 text-ashara-teal dark:text-white hover:bg-gray-200 dark:hover:bg-white/10 rounded-sm disabled:opacity-20" title="Move right/down"><ArrowRight className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => handleEditGalleryImage(idx)} className="p-1 text-blue-500 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-sm transition" title="Edit image"><Edit3 className="w-3.5 h-3.5" /></button>
                               <button type="button" onClick={() => setEditingProject({ ...editingProject, gallery: gallery.filter((_, i) => i !== idx) })} className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-sm transition" title="Remove"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           </div>
@@ -438,6 +473,18 @@ export default function AdminProjectModal({
             </button>
           </div>
         </form>
+
+        {/* Image Editor Modal */}
+        <ImageEditorModal
+          isOpen={isEditorOpen}
+          imageUrl={editingGalleryIndex !== null ? gallery[editingGalleryIndex] : undefined}
+          onSave={handleSaveEditedImage}
+          onClose={() => {
+            setIsEditorOpen(false);
+            setEditingGalleryIndex(null);
+          }}
+          title="Edit Gallery Image"
+        />
       </div>
     </div>
   );
