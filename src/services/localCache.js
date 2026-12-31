@@ -109,13 +109,9 @@ export function mergeWithDefaultProjects(customList = [], extraTombstones = null
       }
 
       if (Array.isArray(p.gallery)) {
-        if (existing.gallery && existing.gallery.length > 0) {
-          // If built-in default project, preserve fresh bundled gallery and append genuine cloud uploads
-          const customCloudGallery = p.gallery.filter(isCustomCloudUrl);
-          mergedItem.gallery = Array.from(new Set([...existing.gallery, ...customCloudGallery]));
-        } else {
-          mergedItem.gallery = p.gallery.filter(isValidUrl);
-        }
+        // If admin explicitly edited the gallery (e.g., deleted images), use their version
+        // Don't merge with defaults - trust the admin's edits
+        mergedItem.gallery = p.gallery.filter(isValidUrl);
       }
 
       map.set(String(p.id), mergedItem);

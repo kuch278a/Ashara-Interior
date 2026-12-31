@@ -32,9 +32,6 @@ export default function AdminProjectModal({
 }) {
   const [newUrl, setNewUrl] = useState('');
   const [isConvertingHeic, setIsConvertingHeic] = useState(false);
-  // Store locally-modified gallery to persist deletions through parent rerenders
-  const [localGalleryModifications, setLocalGalleryModifications] = useState(null);
-  
   if (!editingProject) return null;
 
   const isBusy = uploadStatus.active || isConvertingHeic;
@@ -44,8 +41,7 @@ export default function AdminProjectModal({
     return convertHeicToJpeg(file);
   };
 
-  // Use locally-modified gallery if deletions were made in this session, otherwise use editingProject gallery
-  const gallery = localGalleryModifications !== null ? localGalleryModifications : (editingProject.gallery || []);
+  const gallery = editingProject.gallery || [];
   const totalGallery = gallery.length + projectGalleryFiles.length;
 
   const currentHeroOrder = toOrderNumber(editingProject.heroOrder);
@@ -78,9 +74,7 @@ export default function AdminProjectModal({
       return alert('Please enter a valid http:// or https:// image URL.');
     }
     if (totalGallery >= 8) return alert('Gallery is limited to 8 images maximum.');
-    const updatedGallery = [...gallery, trimmed];
-    setLocalGalleryModifications(updatedGallery);
-    setEditingProject({ ...editingProject, gallery: updatedGallery });
+    setEditingProject({ ...editingProject, gallery: [...gallery, trimmed] });
     setNewUrl('');
   };
 
@@ -89,7 +83,6 @@ export default function AdminProjectModal({
     if (target < 0 || target >= gallery.length) return;
     const reordered = [...gallery];
     [reordered[idx], reordered[target]] = [reordered[target], reordered[idx]];
-    setLocalGalleryModifications(reordered);
     setEditingProject({ ...editingProject, gallery: reordered });
   };
 
@@ -107,13 +100,7 @@ export default function AdminProjectModal({
             <X className="w-6 h-6" />
           </button>
         </div>
-        <form onSubmit={(e) => {
-          // Ensure local gallery modifications are synced to editingProject before saving
-          if (localGalleryModifications !== null && editingProject.gallery !== localGalleryModifications) {
-            setEditingProject({ ...editingProject, gallery: localGalleryModifications });
-          }
-          onSubmit(e);
-        }} className="space-y-6">
+        <form onSubmit={onSubmit} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-5 space-y-3">
               <div className="flex items-center justify-between">
@@ -342,11 +329,7 @@ export default function AdminProjectModal({
                             <div className="flex items-center gap-0.5 shrink-0">
                               <button type="button" disabled={idx === 0} onClick={() => moveGalleryUrl(idx, -1)} className="p-1 text-ashara-teal dark:text-white hover:bg-gray-200 dark:hover:bg-white/10 rounded-sm disabled:opacity-20" title="Move left/up"><ArrowLeft className="w-3.5 h-3.5" /></button>
                               <button type="button" disabled={idx === gallery.length - 1} onClick={() => moveGalleryUrl(idx, 1)} className="p-1 text-ashara-teal dark:text-white hover:bg-gray-200 dark:hover:bg-white/10 rounded-sm disabled:opacity-20" title="Move right/down"><ArrowRight className="w-3.5 h-3.5" /></button>
-                              <button type="button" onClick={() => {
-                                const updatedGallery = gallery.filter((_, i) => i !== idx);
-                                setLocalGalleryModifications(updatedGallery);
-                                setEditingProject({ ...editingProject, gallery: updatedGallery });
-                              }} className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-sm transition" title="Remove"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => setEditingProject({ ...editingProject, gallery: gallery.filter((_, i) => i !== idx) })} className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-sm transition" title="Remove"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           </div>
                         ))}

@@ -302,6 +302,9 @@ export default function AdminPortal({ onNavigate }) {
         heroOrder: toOrderNumber(editingProject.heroOrder),
         displayOrder: toOrderNumber(editingProject.displayOrder),
       };
+      
+      console.log('[DEBUG] Project gallery BEFORE uploads:', projectData.gallery?.length, 'images');
+      
       if (projectImageFile) {
         const r = await uploadImage(projectImageFile, 'projects', (p) => {
           const fp = p.stage === 'done' ? 100 : p.percent;
@@ -327,6 +330,10 @@ export default function AdminPortal({ onNavigate }) {
         if (failed > 0) showToast(`${failed} of ${projectGalleryFiles.length} gallery image(s) failed to upload and were skipped`, 'error');
         if (galleryUrls.length > 0) projectData.gallery = [...(projectData.gallery || []), ...galleryUrls];
       }
+      
+      console.log('[DEBUG] Project gallery AFTER uploads:', projectData.gallery?.length, 'images');
+      console.log('[DEBUG] Gallery URLs:', projectData.gallery);
+      
       if (projectData.image && !isSafeImageUrl(projectData.image)) {
         showToast('Project image URL must use http:// or https://.', 'error');
         setUploadStatus({ active: false, stage: '', percent: 0 });
