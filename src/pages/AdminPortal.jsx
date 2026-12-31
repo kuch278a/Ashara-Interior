@@ -126,15 +126,29 @@ export default function AdminPortal({ onNavigate }) {
   }, []);
 
   const loadAllData = useCallback(async (isManualRefresh = false) => {
-    if (isManualRefresh) setIsRefreshing(true);
+    if (isManualRefresh) {
+      setIsRefreshing(true);
+    }
     try {
-      const [leadsData, projectsData, testimonialsData] = await Promise.all([
-        getConsultations(), getDynamicProjects(), getDynamicTestimonials()
+      // Load projects first (most important for dashboard display)
+      const projectsData = await getDynamicProjects();
+      setProjects(projectsData || []);
+      
+      // Then load consultations in parallel with testimonials
+      const [leadsData, testimonialsData] = await Promise.all([
+        getConsultations(),
+        getDynamicTestimonials()
       ]);
-      setLeads(leadsData || []); setProjects(projectsData || []); setTestimonials(testimonialsData || []);
+      setLeads(leadsData || []);
+      setTestimonials(testimonialsData || []);
+      
       if (isManualRefresh) showToast('Atelier database synchronized');
-    } catch { showToast('Could not sync remote data. Offline cache active.', 'error'); }
-    finally { setIsRefreshing(false); }
+    } catch (error) {
+      console.error('Data load error:', error);
+      showToast('Could not sync remote data. Offline cache active.', 'error');
+    } finally {
+      setIsRefreshing(false);
+    }
   }, [showToast]);
 
   useEffect(() => {
