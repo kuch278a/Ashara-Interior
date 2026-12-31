@@ -417,7 +417,10 @@ export async function getConsultations() {
   // Return stored local inquiries (even an empty list — deleting all leads must stick)
   const stored = readLocalJson('ashara_consultations', null);
   if (Array.isArray(stored)) {
-    return stored;
+    // Filter out deleted items using tombstones
+    const tombstones = getLocalTombstones();
+    const filtered = stored.filter(lead => !tombstones.has(String(lead.id)));
+    return filtered;
   }
 
   // Seed default consultation leads (minus any the admin has deleted) so the matrix is never blank on first run
@@ -435,7 +438,13 @@ export async function updateConsultationStatus(leadId, newStatus) {
   if (isCloudReady() && !isLocalOnlyId) {
     try {
       await ensureFirebaseAuth();
-      await setDoc(doc(db, 'consultations', String(leadId)), { status: newStatus }, { merge: true });
+      // Use full document replacement instead of merge
+      const existing = await getDocs(collection(db, 'consultations'));
+      const docToUpdate = existing.docs.find(d => d.id === String(leadId));
+      if (docToUpdate) {
+        const data = docToUpdate.data();
+        await setDoc(doc(db, 'consultations', String(leadId)), { ...data, status: newStatus });
+      }
     } catch (error) {
       console.error('Firestore update consultation status error:', error);
     }
