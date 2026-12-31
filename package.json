@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "audit:security": "node scripts/runSecurityAudit.js"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

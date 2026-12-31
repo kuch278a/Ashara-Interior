@@ -9,7 +9,7 @@ import {
   verifyAdminToken,
   generateNonce,
   secureCompare,
-} from './eccSecurity';
+} from './eccSecurity.js';
 
 const ADMIN_SESSION_KEY = '__Host-admin_session';
 const CSRF_TOKEN_KEY = 'ashara_csrf_token';
