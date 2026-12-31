@@ -41,12 +41,12 @@ function compareProjects(a, b, orderField) {
  * Shared project ordering used by every page that lists projects.
  */
 export default function sortProjects(list) {
-  return [...list].sort((a, b) => compareProjects(a, b, 'displayOrder'));
+  return list.toSorted((a, b) => compareProjects(a, b, 'displayOrder'));
 }
 
 /**
  * Hero slideshow ordering: honors explicit heroOrder numbers first.
  */
 export function sortHeroProjects(list) {
-  return [...list].sort((a, b) => compareProjects(a, b, 'heroOrder'));
+  return list.toSorted((a, b) => compareProjects(a, b, 'heroOrder'));
 }

@@ -138,6 +138,9 @@ export default function ImageEditorModal({
       // Auto saturation
       img = img.saturation({ delta: 0.2 });
 
+      // Update the base image with enhancements
+      setJimpImage(img);
+      
       // Update state to reflect auto-enhance values
       setBrightness(0);
       setContrast(15);
