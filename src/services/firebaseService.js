@@ -635,7 +635,9 @@ function createCollectionService({
     if (isCloudReady()) {
       try {
         await ensureFirebaseAuth();
-        await setDoc(doc(db, collectionName, id), payload, { merge: true });
+        // Use setDoc without merge for complete document replacement
+        // This ensures gallery arrays are fully replaced, not merged
+        await setDoc(doc(db, collectionName, id), payload);
         return { success: true, id, isLive: true };
       } catch (error) {
         console.error(`Firestore save ${label} error:`, error);
