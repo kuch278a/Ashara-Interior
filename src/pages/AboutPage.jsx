@@ -23,7 +23,9 @@ export default function AboutPage({ onNavigate, onSelectProject }) {
     <div className="bg-white dark:bg-ashara-dark min-h-screen animate-fade-in transition-colors duration-300">
       {/* 1. HERO */}
       <section className="w-full">
-        <div className="relative w-full h-screen supports-[height:100svh]:h-[100svh] min-h-[500px] bg-gradient-to-b from-ashara-teal/20 to-ashara-teal/5 dark:from-ashara-teal/10 dark:to-ashara-teal/5 flex flex-col items-center justify-center text-center">
+        <div className="relative w-full h-screen supports-[height:100svh]:h-[100svh] min-h-[500px] bg-gradient-to-b from-ashara-teal/20 to-ashara-teal/5 dark:from-ashara-teal/10 dark:to-ashara-teal/5 flex flex-col items-center justify-center text-center overflow-hidden" style={{ backgroundImage: `url(${asset_1})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+          {/* Overlay for text legibility */}
+          <div className="absolute inset-0 bg-gradient-to-b from-white/60 to-white/40 dark:from-ashara-dark/60 dark:to-ashara-dark/40" />
           <div className="relative z-10 space-y-2 text-ashara-teal dark:text-white px-4">
             <span className="text-[14px] sm:text-[20px] uppercase tracking-[0.3em] font-semibold">WE CREATE</span>
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal">About Us</h1>
