@@ -380,6 +380,10 @@ export default function AdminPortal({ onNavigate }) {
       if (deleteConfirm.type === 'lead')        { result = await deleteConsultation(deleteConfirm.id); message = 'Inquiry removed from records'; }
       if (result.success === false) return showToast('Failed to delete item: ' + (result.error || 'Please try again.'), 'error');
       showToast(message + (result.isLive === false ? ' (saved locally only — cloud unavailable)' : ''));
+      // Optimistic update: remove from UI immediately
+      if (deleteConfirm.type === 'project') setProjects(prev => prev.filter(p => String(p.id) !== String(deleteConfirm.id)));
+      if (deleteConfirm.type === 'testimonial') setTestimonials(prev => prev.filter(t => String(t.id) !== String(deleteConfirm.id)));
+      if (deleteConfirm.type === 'lead') setLeads(prev => prev.filter(l => String(l.id) !== String(deleteConfirm.id)));
       setDeleteConfirm(null); await loadAllData();
     } catch { showToast('Failed to delete item', 'error'); }
     finally { setIsDeleting(false); }

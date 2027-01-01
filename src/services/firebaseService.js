@@ -339,6 +339,14 @@ async function sendEnquiryEmail(payload) {
     return false;
   } catch (error) {
     console.error('[Email] EmailJS send failed:', error.message, error);
+    console.error('[Email] Full error details:', {
+      message: error.message,
+      text: error.text,
+      status: error.status,
+      serviceId,
+      templateId,
+      publicKey: publicKey.substring(0, 5) + '...'
+    });
     return false;
   }
 }
