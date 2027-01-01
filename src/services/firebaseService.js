@@ -152,6 +152,8 @@ async function fetchRemoteTombstones() {
   if (isCloudReady()) {
     try {
       await ensureFirebaseAuth();
+
+      const tombstones = await fetchRemoteTombstones();
       const snapshot = await getDocs(collection(db, 'deleted_defaults'));
       snapshot.forEach((d) => tombstones.add(String(d.id)));
     } catch (e) {
@@ -387,6 +389,7 @@ export async function getConsultations() {
       // Ensure active auth session so Firestore security rules grant access
       await ensureFirebaseAuth();
 
+      const tombstones = await fetchRemoteTombstones();
       const snapshot = await getDocs(collection(db, 'consultations'));
       if (!snapshot.empty) {
         const firestoreLeads = snapshot.docs.map(d => {
@@ -402,12 +405,14 @@ export async function getConsultations() {
             status: data.status || 'new'
           };
         });
-        firestoreLeads.sort((a, b) => {
+        
+const filtered = firestoreLeads.filter(lead => !tombstones.has(String(lead.id)));
+        filtered.sort((a, b) => {
           const timeA = new Date(a.createdAt || 0).getTime();
           const timeB = new Date(b.createdAt || 0).getTime();
           return timeB - timeA;
         });
-        return firestoreLeads;
+        return filtered;
       }
     } catch (error) {
       console.warn('Could not fetch from Firestore, reading local leads:', error);
