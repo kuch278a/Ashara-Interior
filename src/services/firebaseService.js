@@ -309,8 +309,6 @@ async function sendEnquiryEmail(payload) {
     return false;
   }
 
-  console.log('[Email] Attempting to send email with:', { serviceId, templateId });
-
   // These variable names must match the ones defined in your EmailJS template.
   const templateParams = {
     client_name:   payload.fullName,
@@ -323,30 +321,18 @@ async function sendEnquiryEmail(payload) {
     reply_to:      payload.email,
   };
 
-  console.log('[Email] Template params:', templateParams);
-
   try {
     // Loaded on demand so the EmailJS bundle stays off the public page chunks
     const { default: emailjs } = await import('@emailjs/browser');
-    console.log('[Email] EmailJS library loaded');
     const response = await emailjs.send(serviceId, templateId, templateParams, publicKey);
-    console.log('[Email] EmailJS response:', response);
     if (response.status === 200) {
-      console.log('[Email] Email sent successfully');
+      console.log('[Email] Successfully sent enquiry notification');
       return true;
     }
     console.warn('[Email] EmailJS returned non-200 status:', response.status, response.text);
     return false;
   } catch (error) {
-    console.error('[Email] EmailJS send failed:', error.message, error);
-    console.error('[Email] Full error details:', {
-      message: error.message,
-      text: error.text,
-      status: error.status,
-      serviceId,
-      templateId,
-      publicKey: publicKey.substring(0, 5) + '...'
-    });
+    console.error('[Email] Failed to send notification:', error.message || error);
     return false;
   }
 }
@@ -373,17 +359,16 @@ export async function submitConsultation(inquiryData) {
     }
   }
 
-  // Notify the studio by email. Runs after the durable write so a slow
-  // or failed relay never delays or blocks saving the lead.
-  const emailed = await sendEnquiryEmail(payload);
-
   // Always keep local storage in sync as well
   const localList = [...readLocalJson('ashara_consultations', DEFAULT_CONSULTATION_LEADS)];
-
   const localId = firestoreId || ('lead_' + Date.now());
   const localLead = { ...payload, id: localId };
   localList.unshift(localLead);
   writeLocalJson('ashara_consultations', localList);
+
+  // Notify the studio by email. Runs after the durable write so a slow
+  // or failed relay never delays or blocks saving the lead.
+  const emailed = await sendEnquiryEmail(payload);
 
   return { success: true, id: localId, isLive: Boolean(firestoreId), emailed };
 }
