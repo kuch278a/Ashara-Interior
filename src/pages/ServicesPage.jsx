@@ -9,7 +9,7 @@ import asset_1 from '../assets/our_service.jpg';
 const ACCORDIONS = [
   { id: 1, number: '1.', title: 'Interior Design', content: 'Comprehensive spatial planning, luxury material curation, tailored color palettes, and end-to-end styling.' },
   { id: 2, number: '2.', title: 'Architecture Design', content: 'Master planning, spatial articulation, facade development, and structural coordination blending classical proportions with modern sustainable engineering.' },
-  { id: 3, number: '3.', title: 'Office Layouts', content: 'Transforming existing office architecture through structural re-modelling, spatial flow optimization, and harmonized lighting schemas.' },
+  { id: 3, number: '3.', title: 'Office Layouts', content: 'Transforming existing office architecture through structural remodeling, spatial flow optimization, and harmonized lighting schemas.' },
   { id: 4, number: '4.', title: 'Retail Space', content: 'Strategic acoustic appraisals, luxury FF&E procurement advisory, lighting design consultations, and spatial branding.' }
 ];
 

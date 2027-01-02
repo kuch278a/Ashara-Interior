@@ -6,6 +6,7 @@ import {
   getDocs,
   doc,
   setDoc,
+  updateDoc,
   deleteDoc,
   onSnapshot
 } from 'firebase/firestore';
@@ -151,9 +152,6 @@ async function fetchRemoteTombstones() {
   const tombstones = getLocalTombstones();
   if (isCloudReady()) {
     try {
-      await ensureFirebaseAuth();
-
-      const tombstones = await fetchRemoteTombstones();
       const snapshot = await getDocs(collection(db, 'deleted_defaults'));
       snapshot.forEach((d) => tombstones.add(String(d.id)));
     } catch (e) {
@@ -261,8 +259,14 @@ export async function uploadImage(file, folder = 'images', onProgress = null) {
     }
   }
 
-  // 3. Instant local data URL fallback: guaranteed to work offline or when cloud storage is blocked
+  // 3. Local data URL fallback: only embed small compressed images so Firestore's 1MB doc limit is never exceeded
   if (fallbackDataUrl) {
+    if (fallbackDataUrl.length > 500_000) {
+      return {
+        success: false,
+        error: 'Cloud storage upload failed and the image is too large to embed safely. Please retry when signed in or upload a smaller image.'
+      };
+    }
     if (onProgress) onProgress({ stage: 'done', percent: 100 });
     return { success: true, url: fallbackDataUrl, isFallback: true };
   }
@@ -326,7 +330,6 @@ async function sendEnquiryEmail(payload) {
     const { default: emailjs } = await import('@emailjs/browser');
     const response = await emailjs.send(serviceId, templateId, templateParams, publicKey);
     if (response.status === 200) {
-      console.log('[Email] Successfully sent enquiry notification');
       return true;
     }
     console.warn('[Email] EmailJS returned non-200 status:', response.status, response.text);
@@ -350,12 +353,14 @@ export async function submitConsultation(inquiryData) {
   let firestoreId = null;
   if (isCloudReady()) {
     try {
-      const docRef = await addDoc(collection(db, 'consultations'), {
-        ...payload
-      });
+      const writePromise = addDoc(collection(db, 'consultations'), { ...payload });
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Firestore consultation write timed out')), 8000)
+      );
+      const docRef = await Promise.race([writePromise, timeoutPromise]);
       firestoreId = docRef.id;
     } catch (error) {
-      console.error('Firestore consultation error, saving locally:', error);
+      console.error('Firestore consultation error, falling back:', error);
     }
   }
 
@@ -370,7 +375,16 @@ export async function submitConsultation(inquiryData) {
   // or failed relay never delays or blocks saving the lead.
   const emailed = await sendEnquiryEmail(payload);
 
-  return { success: true, id: localId, isLive: Boolean(firestoreId), emailed };
+  // When cloud services are configured, require at least one durable delivery
+  // channel (Firestore or EmailJS) so visitors never see a false success.
+  const delivered = isCloudReady() ? (Boolean(firestoreId) || emailed) : true;
+  return {
+    success: delivered,
+    id: localId,
+    isLive: Boolean(firestoreId),
+    emailed,
+    ...(delivered ? {} : { error: 'Could not deliver enquiry to studio servers.' })
+  };
 }
 
 /**
@@ -384,29 +398,27 @@ export async function getConsultations() {
 
       const tombstones = await fetchRemoteTombstones();
       const snapshot = await getDocs(collection(db, 'consultations'));
-      if (!snapshot.empty) {
-        const firestoreLeads = snapshot.docs.map(d => {
-          const data = d.data();
-          return {
-            id: d.id,
-            ...data,
-            fullName: data.fullName || data.name || 'Anonymous Client',
-            email: data.email || '',
-            telephone: data.telephone || data.phone || '',
-            enquiry: data.enquiry || data.message || data.scope || 'Architectural Inquiry',
-            createdAt: data.createdAt || (data.serverTimestamp?.toDate ? data.serverTimestamp.toDate().toISOString() : new Date().toISOString()),
-            status: data.status || 'new'
-          };
-        });
-        
-const filtered = firestoreLeads.filter(lead => !tombstones.has(String(lead.id)));
-        filtered.sort((a, b) => {
-          const timeA = new Date(a.createdAt || 0).getTime();
-          const timeB = new Date(b.createdAt || 0).getTime();
-          return timeB - timeA;
-        });
-        return filtered;
-      }
+      const firestoreLeads = snapshot.docs.map(d => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ...data,
+          fullName: data.fullName || data.name || 'Anonymous Client',
+          email: data.email || '',
+          telephone: data.telephone || data.phone || '',
+          enquiry: data.enquiry || data.message || data.scope || 'Architectural Inquiry',
+          createdAt: data.createdAt || (data.serverTimestamp?.toDate ? data.serverTimestamp.toDate().toISOString() : new Date().toISOString()),
+          status: data.status || 'new'
+        };
+      });
+
+      const filtered = firestoreLeads.filter(lead => !tombstones.has(String(lead.id)));
+      filtered.sort((a, b) => {
+        const timeA = new Date(a.createdAt || 0).getTime();
+        const timeB = new Date(b.createdAt || 0).getTime();
+        return timeB - timeA;
+      });
+      return filtered;
     } catch (error) {
       console.warn('Could not fetch from Firestore, reading local leads:', error);
     }
@@ -436,22 +448,17 @@ export async function updateConsultationStatus(leadId, newStatus) {
   if (isCloudReady() && !isLocalOnlyId) {
     try {
       await ensureFirebaseAuth();
-      // Use full document replacement instead of merge
-      const existing = await getDocs(collection(db, 'consultations'));
-      const docToUpdate = existing.docs.find(d => d.id === String(leadId));
-      if (docToUpdate) {
-        const data = docToUpdate.data();
-        await setDoc(doc(db, 'consultations', String(leadId)), { ...data, status: newStatus });
-      }
+      await updateDoc(doc(db, 'consultations', String(leadId)), { status: newStatus });
     } catch (error) {
       console.error('Firestore update consultation status error:', error);
+      return { success: false, isLive: false, error: error?.message || 'Cloud update failed.' };
     }
   }
 
   const localList = readLocalJson('ashara_consultations', []);
   const updated = localList.map(item => String(item.id) === String(leadId) ? { ...item, status: newStatus } : item);
   writeLocalJson('ashara_consultations', updated);
-  return { success: true };
+  return { success: true, isLive: isCloudReady() && !isLocalOnlyId };
 }
 
 /**
@@ -542,14 +549,12 @@ function createCollectionService({
       window.addEventListener('storage', handleStorageEvent);
     }
 
-    // 4. Cloud Firestore live onSnapshot listener
+    // 4. Cloud Firestore live onSnapshot listener (public read — no admin auth required)
     let firestoreUnsub = null;
     let cancelled = false;
     if (isCloudReady()) {
-      ensureFirebaseAuth().then(async () => {
-        if (cancelled) return;
-        try {
-          const tombstones = await fetchRemoteTombstones();
+      fetchRemoteTombstones()
+        .then((tombstones) => {
           if (cancelled) return;
           firestoreUnsub = onSnapshot(collection(db, collectionName), (snapshot) => {
             const remoteDocs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -563,10 +568,10 @@ function createCollectionService({
           }, (err) => {
             console.warn(`Firestore ${label} real-time listener error:`, err);
           });
-        } catch (err) {
+        })
+        .catch((err) => {
           console.warn(`Could not establish Firestore ${label} listener:`, err);
-        }
-      });
+        });
     }
 
     return () => {
@@ -589,19 +594,16 @@ function createCollectionService({
 
     if (isCloudReady()) {
       try {
-        await ensureFirebaseAuth();
         const tombstones = await fetchRemoteTombstones();
         const snapshot = await getDocs(collection(db, collectionName));
-        if (!snapshot.empty) {
-          const remoteDocs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-          const merged = mergeFn(remoteDocs, tombstones);
-          try {
-            writeLocalJson(storageKey, merged);
-          } catch (e) {
-            console.warn(`Local ${label} cache write failed:`, e);
-          }
-          return merged;
+        const remoteDocs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        const merged = mergeFn(remoteDocs, tombstones);
+        try {
+          writeLocalJson(storageKey, merged);
+        } catch (e) {
+          console.warn(`Local ${label} cache write failed:`, e);
         }
+        return merged;
       } catch (error) {
         console.warn(`Firestore ${label} fetch failed, using cached list:`, error);
       }
@@ -744,54 +746,50 @@ export const deleteTestimonial = testimonialsService.remove;
 // ----------------------------------------------------
 
 const ADMIN_EMAIL = 'asharainteriorplc@gmail.com';
-const ADMIN_PASSWORD = '[REDACTED]';
 
 /**
- * Sign in with email and password
- * Only asharainteriorplc@gmail.com is authorized
+ * Sign in with Firebase Email/Password authentication.
+ * Server-side Firestore & Storage rules independently enforce the admin allowlist.
+ * Fails closed when Firebase Auth is unavailable or rejects credentials.
  */
 export async function loginAdminUser(email, password) {
-  const cleanEmail = email.trim().toLowerCase();
-  const cleanPassword = password.trim();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPassword = String(password || '');
+
+  if (!cleanEmail || !cleanPassword) {
+    return { success: false, error: 'Please enter both email and password.' };
+  }
+
+  if (!isFirebaseConfigured || !auth) {
+    return {
+      success: false,
+      error: 'Authentication service is not configured.'
+    };
+  }
 
   try {
-    console.log('[Admin Auth] Attempting login for:', cleanEmail);
-    
-    // Generic error for any invalid credentials
-    const isEmailValid = cleanEmail === ADMIN_EMAIL.toLowerCase();
-    const isPasswordValid = cleanPassword === ADMIN_PASSWORD;
+    const credential = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
+    const signedInEmail = (credential.user?.email || '').toLowerCase();
 
-    if (!isEmailValid || !isPasswordValid) {
-      console.warn('[Admin Auth] Access denied: invalid credentials');
-      return { 
-        success: false, 
-        error: 'Invalid email or password.' 
-      };
-    }
-
-    console.log('[Admin Auth] Credentials verified, granting access');
-    
-    // Try Firebase authentication if configured, but don't block on it
-    if (isFirebaseConfigured && auth) {
-      try {
-        console.log('[Admin Auth] Attempting Firebase authentication...');
-        await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
-        console.log('[Admin Auth] Firebase authentication successful');
-      } catch (firebaseError) {
-        console.warn('[Admin Auth] Firebase auth error (non-blocking):', firebaseError.code, firebaseError.message);
-        // Continue anyway - local credentials are verified
-      }
+    if (signedInEmail !== ADMIN_EMAIL.toLowerCase()) {
+      await signOut(auth).catch(() => {});
+      return { success: false, error: 'Invalid email or password.' };
     }
 
     const user = {
-      email: ADMIN_EMAIL,
-      name: 'Studio Director'
+      email: credential.user.email,
+      name: credential.user.displayName || 'Studio Director'
     };
     sessionStorage.setItem('ashara_admin_auth', JSON.stringify(user));
-    console.log('[Admin Auth] Session stored successfully, user:', user);
     return { success: true, user };
-  } catch (error) {
-    console.error('[Admin Auth] Login failed:', error);
+  } catch (firebaseError) {
+    const code = firebaseError?.code || '';
+    if (code === 'auth/too-many-requests') {
+      return { success: false, error: 'Too many failed attempts. Please try again later.' };
+    }
+    if (code === 'auth/network-request-failed') {
+      return { success: false, error: 'Network error. Check your connection and try again.' };
+    }
     return { success: false, error: 'Invalid email or password.' };
   }
 }

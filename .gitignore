@@ -42,6 +42,16 @@ ui-debug.log
 debug.log
 .firebase/
 
+# Netlify local state & temp deploy archives
+.netlify
+deploy-*.zip
+
+# Local debug/temp files
+debug.log
+temp_*.txt
+test-emailjs.html
+EMAIL_FIX_SUMMARY.md
+
 # Test artifacts
 playwright-report/
 test-results/

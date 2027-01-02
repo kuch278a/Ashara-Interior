@@ -54,9 +54,11 @@ export default function HeroSlideshow({ works = [] }) {
               <img
                 src={work.image}
                 alt={work.title}
+                width={1600}
+                height={1000}
                 loading={index === 0 ? 'eager' : 'lazy'}
                 decoding="async"
-                fetchpriority={index === 0 ? 'high' : 'auto'}
+                fetchPriority={index === 0 ? 'high' : 'low'}
                 onError={(e) => handleImageError(e, work.fallbackImage)}
                 className="w-full h-full object-cover transition-transform duration-[6000ms] ease-out"
                 style={{ transform: isActive ? 'scale(1.02)' : 'scale(1)' }}

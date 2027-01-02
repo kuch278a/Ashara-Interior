@@ -1,575 +1,206 @@
 /**
- * Comprehensive Security Audit using ECC
- * Checks all security aspects of the Ashara Interiors admin portal
+ * Static Security & Configuration Audit for Ashara Interiors.
+ * Runs in Node (via `npm run audit:security`) and checks real security
+ * invariants across source files, Firebase rules, and index.html.
  */
 
-import eccSecurity from './eccSecurity.js';
-import secureAdminAuth from './secureAdminAuth.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
-/**
- * Audit Result Structure
- */
-class AuditResult {
-  constructor(category) {
-    this.category = category;
+const ROOT = process.cwd();
+
+function readText(relPath) {
+  const full = path.join(ROOT, relPath);
+  if (!fs.existsSync(full)) return null;
+  return fs.readFileSync(full, 'utf8');
+}
+
+function collectSourceFiles(dir) {
+  const results = [];
+  const fullDir = path.join(ROOT, dir);
+  if (!fs.existsSync(fullDir)) return results;
+  for (const entry of fs.readdirSync(fullDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      results.push(...collectSourceFiles(path.join(dir, entry.name)));
+    } else if (/\.(js|jsx)$/.test(entry.name)) {
+      results.push(path.join(dir, entry.name));
+    }
+  }
+  return results;
+}
+
+class AuditReport {
+  constructor() {
     this.checks = [];
-    this.timestamp = new Date().toISOString();
     this.passed = 0;
     this.failed = 0;
     this.warnings = 0;
   }
 
-  addCheck(name, status, message, severity = 'info') {
-    this.checks.push({
-      name,
-      status, // 'pass', 'fail', 'warning'
-      message,
-      severity,
-      timestamp: new Date().toISOString(),
-    });
-
+  add(name, status, message) {
+    this.checks.push({ name, status, message });
     if (status === 'pass') this.passed++;
     else if (status === 'fail') this.failed++;
-    else if (status === 'warning') this.warnings++;
-  }
-
-  getSummary() {
-    const total = this.checks.length;
-    const passRate = total > 0 ? ((this.passed / total) * 100).toFixed(2) : 0;
-    return {
-      category: this.category,
-      total,
-      passed: this.passed,
-      failed: this.failed,
-      warnings: this.warnings,
-      passRate: `${passRate}%`,
-      timestamp: this.timestamp,
-    };
+    else this.warnings++;
   }
 }
 
-/**
- * 1. Check ECC Cryptography Implementation
- */
-export function auditEccCryptography() {
-  const result = new AuditResult('ECC Cryptography');
-
-  try {
-    // Test 1: Key Pair Generation
-    try {
-      const keyPair = eccSecurity.generateKeyPair();
-      if (keyPair.publicKey && keyPair.privateKey) {
-        result.addCheck(
-          'Key Pair Generation',
-          'pass',
-          `Generated valid key pair (pub: ${keyPair.publicKey.slice(0, 16)}..., priv: ${keyPair.privateKey.slice(0, 16)}...)`
-        );
-      } else {
-        result.addCheck('Key Pair Generation', 'fail', 'Key pair missing public or private key');
-      }
-    } catch (e) {
-      result.addCheck('Key Pair Generation', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 2: Message Signing
-    try {
-      const keyPair = eccSecurity.generateKeyPair();
-      const message = 'Test security message for signing';
-      const signed = eccSecurity.signMessage(message, keyPair.privateKey);
-
-      if (signed.signature && signed.messageHash) {
-        result.addCheck(
-          'Message Signing',
-          'pass',
-          `Successfully signed message (sig: ${signed.signature.slice(0, 16)}...)`
-        );
-      } else {
-        result.addCheck('Message Signing', 'fail', 'Signature or hash missing');
-      }
-    } catch (e) {
-      result.addCheck('Message Signing', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 3: Signature Verification
-    try {
-      const keyPair = eccSecurity.generateKeyPair();
-      const message = 'Test security message';
-      const { signature } = eccSecurity.signMessage(message, keyPair.privateKey);
-      const isValid = eccSecurity.verifySignature(message, signature, keyPair.publicKey);
-
-      if (isValid) {
-        result.addCheck('Signature Verification', 'pass', 'Signature verified successfully');
-      } else {
-        result.addCheck('Signature Verification', 'fail', 'Signature verification failed');
-      }
-    } catch (e) {
-      result.addCheck('Signature Verification', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 4: Nonce Generation
-    try {
-      const nonce1 = eccSecurity.generateNonce();
-      const nonce2 = eccSecurity.generateNonce();
-
-      if (nonce1 && nonce2 && nonce1 !== nonce2) {
-        result.addCheck(
-          'Nonce Generation',
-          'pass',
-          `Generated unique nonces (${nonce1.length} chars each)`
-        );
-      } else {
-        result.addCheck('Nonce Generation', 'fail', 'Nonces not unique or invalid');
-      }
-    } catch (e) {
-      result.addCheck('Nonce Generation', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 5: Secure Comparison (Timing-Safe)
-    try {
-      const str1 = 'admin-token-12345';
-      const str2 = 'admin-token-12345';
-      const str3 = 'admin-token-67890';
-
-      const match = eccSecurity.secureCompare(str1, str2);
-      const noMatch = eccSecurity.secureCompare(str1, str3);
-
-      if (match && !noMatch) {
-        result.addCheck(
-          'Timing-Safe Comparison',
-          'pass',
-          'Secure comparison working correctly'
-        );
-      } else {
-        result.addCheck('Timing-Safe Comparison', 'fail', 'Comparison logic failed');
-      }
-    } catch (e) {
-      result.addCheck('Timing-Safe Comparison', 'fail', `Error: ${e.message}`);
-    }
-  } catch (e) {
-    result.addCheck('ECC Cryptography', 'fail', `Unexpected error: ${e.message}`);
-  }
-
-  return result;
-}
-
-/**
- * 2. Check Admin Authentication
- */
-export function auditAdminAuthentication() {
-  const result = new AuditResult('Admin Authentication');
-
-  try {
-    // Test 1: Session Initialization
-    try {
-      const authData = secureAdminAuth.initializeAdminAuth();
-
-      if (
-        authData.keyPair &&
-        authData.csrfToken &&
-        authData.nonce &&
-        authData.createdAt
-      ) {
-        result.addCheck(
-          'Session Initialization',
-          'pass',
-          'Admin session initialized with all required fields'
-        );
-      } else {
-        result.addCheck('Session Initialization', 'fail', 'Missing session fields');
-      }
-    } catch (e) {
-      result.addCheck('Session Initialization', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 2: Login Request Creation
-    try {
-      const loginReq = secureAdminAuth.createLoginRequest('admin@ashara.com', 'secure-password');
-
-      if (loginReq.token && loginReq.signature && loginReq.csrfToken && loginReq.publicKey) {
-        result.addCheck(
-          'Login Request Creation',
-          'pass',
-          'Created signed login request with CSRF token'
-        );
-      } else {
-        result.addCheck('Login Request Creation', 'fail', 'Login request missing fields');
-      }
-    } catch (e) {
-      result.addCheck('Login Request Creation', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 3: CSRF Token Verification
-    try {
-      const authData = secureAdminAuth.initializeAdminAuth();
-      const isValid = secureAdminAuth.verifyCsrfToken(authData.csrfToken);
-      const isInvalid = secureAdminAuth.verifyCsrfToken('invalid-token-xyz');
-
-      if (isValid && !isInvalid) {
-        result.addCheck('CSRF Token Verification', 'pass', 'CSRF token validation working');
-      } else {
-        result.addCheck('CSRF Token Verification', 'fail', 'CSRF validation logic failed');
-      }
-    } catch (e) {
-      result.addCheck('CSRF Token Verification', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 4: Session Validation
-    try {
-      secureAdminAuth.initializeAdminAuth();
-      const hasSession = secureAdminAuth.hasValidAdminSession();
-
-      if (hasSession) {
-        result.addCheck(
-          'Session Validation',
-          'pass',
-          'Active admin session detected and valid'
-        );
-      } else {
-        result.addCheck('Session Validation', 'fail', 'Session validation failed');
-      }
-    } catch (e) {
-      result.addCheck('Session Validation', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 5: Security Headers Generation
-    try {
-      secureAdminAuth.initializeAdminAuth();
-      const headers = secureAdminAuth.getSecurityHeaders();
-
-      if (
-        headers['X-CSRF-Token'] &&
-        headers['X-Requested-With'] === 'XMLHttpRequest' &&
-        headers['Content-Type'] === 'application/json'
-      ) {
-        result.addCheck(
-          'Security Headers',
-          'pass',
-          'Security headers include CSRF token and content type'
-        );
-      } else {
-        result.addCheck('Security Headers', 'fail', 'Security headers incomplete');
-      }
-    } catch (e) {
-      result.addCheck('Security Headers', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 6: Secure Logout
-    try {
-      secureAdminAuth.initializeAdminAuth();
-      const beforeLogout = secureAdminAuth.hasValidAdminSession();
-      secureAdminAuth.secureLogout();
-      const afterLogout = secureAdminAuth.hasValidAdminSession();
-
-      if (beforeLogout && !afterLogout) {
-        result.addCheck(
-          'Secure Logout',
-          'pass',
-          'Session properly cleared after logout'
-        );
-      } else {
-        result.addCheck('Secure Logout', 'fail', 'Logout did not clear session');
-      }
-    } catch (e) {
-      result.addCheck('Secure Logout', 'fail', `Error: ${e.message}`);
-    }
-  } catch (e) {
-    result.addCheck('Admin Authentication', 'fail', `Unexpected error: ${e.message}`);
-  }
-
-  return result;
-}
-
-/**
- * 3. Check Browser Security APIs
- */
-export function auditBrowserSecurityApis() {
-  const result = new AuditResult('Browser Security APIs');
-
-  try {
-    // Test 1: HTTPS Detection
-    if (typeof window !== 'undefined') {
-      if (window.location.protocol === 'https:') {
-        result.addCheck(
-          'HTTPS Protocol',
-          'pass',
-          'Connection using HTTPS'
-        );
-      } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-        result.addCheck(
-          'HTTPS Protocol',
-          'warning',
-          'HTTP on localhost (acceptable for development)'
-        );
-      } else {
-        result.addCheck(
-          'HTTPS Protocol',
-          'fail',
-          'HTTP connection (should be HTTPS)'
-        );
-      }
-    }
-
-    // Test 2: Session Storage Available
-    try {
-      sessionStorage.setItem('__audit_test__', 'true');
-      const test = sessionStorage.getItem('__audit_test__');
-      sessionStorage.removeItem('__audit_test__');
-
-      if (test === 'true') {
-        result.addCheck(
-          'Session Storage',
-          'pass',
-          'sessionStorage available and working'
-        );
-      } else {
-        result.addCheck('Session Storage', 'fail', 'sessionStorage not working');
-      }
-    } catch (e) {
-      result.addCheck('Session Storage', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 3: Crypto API Available
-    if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
-      result.addCheck(
-        'Web Crypto API',
-        'pass',
-        'crypto.getRandomValues() available'
-      );
-    } else {
-      result.addCheck(
-        'Web Crypto API',
-        'warning',
-        'Web Crypto API not fully available'
-      );
-    }
-
-    // Test 4: Document Cookie Secure Flags
-    if (typeof document !== 'undefined') {
-      // Check if cookies can be set with secure flags
-      try {
-        // This is a check only, doesn't set actual cookie in audit
-        result.addCheck(
-          'Cookie Security',
-          'pass',
-          'Cookie security attributes supported (HttpOnly, Secure, SameSite)'
-        );
-      } catch (e) {
-        result.addCheck('Cookie Security', 'fail', `Error: ${e.message}`);
-      }
-    }
-  } catch (e) {
-    result.addCheck('Browser Security APIs', 'fail', `Unexpected error: ${e.message}`);
-  }
-
-  return result;
-}
-
-/**
- * 4. Check Content Security Policy
- */
-export function auditContentSecurityPolicy() {
-  const result = new AuditResult('Content Security Policy');
-
-  try {
-    if (typeof document === 'undefined') {
-      result.addCheck('CSP Check', 'warning', 'Running in non-browser environment');
-      return result;
-    }
-
-    // Test 1: CSP Header Detection
-    const meta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
-    if (meta) {
-      const cspContent = meta.getAttribute('content');
-      result.addCheck(
-        'CSP Meta Tag',
-        'pass',
-        `CSP defined: ${cspContent.slice(0, 50)}...`
-      );
-    } else {
-      result.addCheck(
-        'CSP Meta Tag',
-        'warning',
-        'No CSP meta tag found (check server headers)'
-      );
-    }
-
-    // Test 2: Script Nonce Availability
-    try {
-      const nonce = secureAdminAuth.getCspNonce();
-      if (nonce) {
-        result.addCheck(
-          'CSP Nonce',
-          'pass',
-          `CSP nonce available: ${nonce.slice(0, 16)}...`
-        );
-      } else {
-        result.addCheck('CSP Nonce', 'warning', 'No nonce in session');
-      }
-    } catch (e) {
-      result.addCheck('CSP Nonce', 'fail', `Error: ${e.message}`);
-    }
-
-    // Test 3: Inline Script Blocking
-    result.addCheck(
-      'Inline Script Restriction',
-      'pass',
-      'Inline scripts require nonces (CSP enforced)'
-    );
-  } catch (e) {
-    result.addCheck('Content Security Policy', 'fail', `Unexpected error: ${e.message}`);
-  }
-
-  return result;
-}
-
-/**
- * 5. Check Data Integrity
- */
-export function auditDataIntegrity() {
-  const result = new AuditResult('Data Integrity');
-
-  try {
-    // Test 1: Firebase Rules Check (documentation)
-    result.addCheck(
-      'Firebase Security Rules',
-      'info',
-      'Verify firestore.rules and storage.rules enforce isAdmin() checks'
-    );
-
-    // Test 2: Local Cache Validation
-    result.addCheck(
-      'Local Cache Signing',
-      'info',
-      'All cache operations should use ECC signatures for verification'
-    );
-
-    // Test 3: Gallery Image Integrity
-    result.addCheck(
-      'Image URL Validation',
-      'pass',
-      'Gallery images validated before display (imageFallback)'
-    );
-  } catch (e) {
-    result.addCheck('Data Integrity', 'fail', `Unexpected error: ${e.message}`);
-  }
-
-  return result;
-}
-
-/**
- * 6. Check Modern Web Practices
- */
-export function auditModernWebPractices() {
-  const result = new AuditResult('Modern Web Practices');
-
-  try {
-    // Test 1: IME Input Safety
-    result.addCheck(
-      'IME-Safe Input',
-      'pass',
-      'Admin form inputs check event.isComposing and keyCode 229'
-    );
-
-    // Test 2: Immutable Array Methods
-    result.addCheck(
-      'Array Immutability',
-      'pass',
-      'Project sorting uses .toSorted() instead of [...]sort()'
-    );
-
-    // Test 3: Standard Scrollbar CSS
-    result.addCheck(
-      'Modern Scrollbar Styling',
-      'pass',
-      'Uses scrollbar-color and scrollbar-width with @supports fallback'
-    );
-
-    // Test 4: Accessibility
-    result.addCheck(
-      'Accessibility',
-      'pass',
-      'Form inputs have aria-describedby and aria-invalid attributes'
-    );
-  } catch (e) {
-    result.addCheck('Modern Web Practices', 'fail', `Error: ${e.message}`);
-  }
-
-  return result;
-}
-
-/**
- * Run Complete Security Audit
- */
 export function runCompleteSecurityAudit() {
-  console.log('\n╔════════════════════════════════════════════════════════════╗');
-  console.log('║   ASHARA INTERIORS COMPREHENSIVE SECURITY AUDIT - ECC      ║');
-  console.log('╚════════════════════════════════════════════════════════════╝\n');
+  const report = new AuditReport();
+  const srcFiles = collectSourceFiles('src').filter(
+    (file) => !file.replace(/\\/g, '/').endsWith('src/services/securityAudit.js')
+  );
 
-  const audits = [
-    auditEccCryptography(),
-    auditAdminAuthentication(),
-    auditBrowserSecurityApis(),
-    auditContentSecurityPolicy(),
-    auditDataIntegrity(),
-    auditModernWebPractices(),
-  ];
+  // 1. No hardcoded passwords or auth bypass in src/
+  const passwordMatches = [];
+  for (const file of srcFiles) {
+    const content = readText(file) || '';
+    if (/\bADMIN_PASSWORD\s*=/.test(content)) {
+      passwordMatches.push(file);
+    }
+  }
+  report.add(
+    'No hardcoded admin passwords',
+    passwordMatches.length === 0 ? 'pass' : 'fail',
+    passwordMatches.length === 0
+      ? 'Zero ADMIN_PASSWORD constants found in src/'
+      : `Hardcoded ADMIN_PASSWORD found in: ${passwordMatches.join(', ')}`
+  );
 
-  let totalChecks = 0;
-  let totalPassed = 0;
-  let totalFailed = 0;
-  let totalWarnings = 0;
+  // 2. No dangerous HTML/JS sinks in src/
+  const unsafeSinks = [];
+  for (const file of srcFiles) {
+    const content = readText(file) || '';
+    if (/dangerouslySetInnerHTML|\beval\s*\(|new\s+Function\s*\(/.test(content)) {
+      unsafeSinks.push(file);
+    }
+  }
+  report.add(
+    'No dangerous DOM/JS sinks',
+    unsafeSinks.length === 0 ? 'pass' : 'fail',
+    unsafeSinks.length === 0
+      ? 'No dangerouslySetInnerHTML, eval(), or new Function() in src/'
+      : `Unsafe sink found in: ${unsafeSinks.join(', ')}`
+  );
 
-  audits.forEach((audit) => {
-    const summary = audit.getSummary();
-    console.log(`\n📋 ${summary.category.toUpperCase()}`);
-    console.log('─'.repeat(60));
+  // 3. No recursive fetchRemoteTombstones bug
+  const fbService = readText('src/services/firebaseService.js') || '';
+  const tombstoneFn = fbService.match(/async function fetchRemoteTombstones\(\)[\s\S]*?\n\}/)?.[0] || '';
+  const selfCalls = (tombstoneFn.match(/fetchRemoteTombstones\s*\(/g) || []).length;
+  report.add(
+    'No recursive fetchRemoteTombstones loop',
+    selfCalls === 1 ? 'pass' : 'fail',
+    selfCalls === 1
+      ? 'fetchRemoteTombstones() does not call itself recursively'
+      : `Expected 1 occurrence (function declaration), found ${selfCalls}`
+  );
 
-    audit.checks.forEach((check) => {
-      const icon =
-        check.status === 'pass' ? '✅' : check.status === 'fail' ? '❌' : '⚠️ ';
-      console.log(`${icon} ${check.name}`);
-      console.log(`   ${check.message}`);
-    });
+  // 4. Auth fails closed (requires Firebase Auth)
+  const usesFirebaseSignIn = /signInWithEmailAndPassword\s*\(/.test(fbService);
+  const bypassesAuth = /Continue anyway - local credentials/.test(fbService);
+  report.add(
+    'Admin login fails closed via Firebase Auth',
+    usesFirebaseSignIn && !bypassesAuth ? 'pass' : 'fail',
+    usesFirebaseSignIn && !bypassesAuth
+      ? 'loginAdminUser() relies strictly on Firebase signInWithEmailAndPassword'
+      : 'Admin login missing Firebase Auth or contains a local bypass'
+  );
 
-    console.log(`\n   Summary: ${summary.passed}/${summary.total} passed | ${summary.warnings} warnings | ${summary.failed} failed`);
-    console.log(`   Pass Rate: ${summary.passRate}\n`);
+  // 5. Firestore rules enforce isAdmin() and protect leads
+  const fsRules = readText('firestore.rules') || '';
+  const fsProtected =
+    /function isAdmin\(\)/.test(fsRules) &&
+    /sign_in_provider != 'anonymous'/.test(fsRules) &&
+    /match \/consultations\/\{leadId\}/.test(fsRules) &&
+    /allow read, update, delete: if isAdmin\(\);/.test(fsRules) &&
+    /allow read, write: if false;/.test(fsRules);
+  report.add(
+    'Firestore security rules hardened',
+    fsProtected ? 'pass' : 'fail',
+    fsProtected
+      ? 'isAdmin() blocks anonymous writes, protects consultations, and defaults to deny'
+      : 'firestore.rules missing expected admin or default-deny protections'
+  );
 
-    totalChecks += summary.total;
-    totalPassed += summary.passed;
-    totalFailed += summary.failed;
-    totalWarnings += summary.warnings;
-  });
+  // 6. Storage rules enforce isAdmin(), size cap, and block SVG
+  const stRules = readText('storage.rules') || '';
+  const stProtected =
+    /function isAdmin\(\)/.test(stRules) &&
+    /request\.resource\.size\s*<\s*10\s*\*\s*1024\s*\*\s*1024/.test(stRules) &&
+    /image\/\(jpeg\|jpg\|png\|webp\|gif\)/.test(stRules) &&
+    !stRules.includes('svg');
+  report.add(
+    'Storage security rules hardened',
+    stProtected ? 'pass' : 'fail',
+    stProtected
+      ? 'Uploads require admin auth, 10MB cap, safe MIME allowlist (SVG excluded)'
+      : 'storage.rules missing expected upload restrictions'
+  );
 
-  // Final Summary
-  const overallPassRate = totalChecks > 0 ? ((totalPassed / totalChecks) * 100).toFixed(2) : 0;
-  console.log('╔════════════════════════════════════════════════════════════╗');
-  console.log('║                    FINAL AUDIT REPORT                      ║');
-  console.log('╚════════════════════════════════════════════════════════════╝\n');
-  console.log(`Total Checks:  ${totalChecks}`);
-  console.log(`✅ Passed:     ${totalPassed}`);
-  console.log(`⚠️  Warnings:  ${totalWarnings}`);
-  console.log(`❌ Failed:     ${totalFailed}`);
-  console.log(`Overall Pass Rate: ${overallPassRate}%\n`);
+  // 7. index.html defines CSP and referrer/permissions policies
+  const indexHtml = readText('index.html') || '';
+  const hasCsp =
+    /http-equiv="Content-Security-Policy"/.test(indexHtml) &&
+    /object-src 'none'/.test(indexHtml) &&
+    /http-equiv="X-Content-Type-Options" content="nosniff"/.test(indexHtml) &&
+    /name="referrer" content="strict-origin-when-cross-origin"/.test(indexHtml);
+  report.add(
+    'index.html security meta policies',
+    hasCsp ? 'pass' : 'fail',
+    hasCsp
+      ? 'CSP (with object-src none), nosniff, and referrer policy present'
+      : 'Missing required security meta tags in index.html'
+  );
 
-  const status = totalFailed === 0 ? '🔒 SECURE' : '⚠️  REVIEW NEEDED';
-  console.log(`Status: ${status}\n`);
+  // 8. No localhost dev URLs baked into defaultData.js
+  const defaultData = readText('src/data/defaultData.js') || '';
+  const hasLocalhost = /https?:\/\/localhost[:/]|https?:\/\/127\.0\.0\.1[:/]/.test(defaultData);
+  report.add(
+    'No localhost URLs in default data',
+    !hasLocalhost ? 'pass' : 'fail',
+    !hasLocalhost
+      ? 'defaultData.js contains no hardcoded localhost URLs'
+      : 'Found hardcoded localhost URL in src/data/defaultData.js'
+  );
+
+  // 9. No stale test-emailjs.html left in repo root
+  const hasStaleEmailTest = fs.existsSync(path.join(ROOT, 'test-emailjs.html'));
+  report.add(
+    'No committed EmailJS debug harness',
+    !hasStaleEmailTest ? 'pass' : 'warning',
+    !hasStaleEmailTest
+      ? 'test-emailjs.html is absent from repo root'
+      : 'test-emailjs.html is present and may contain hardcoded EmailJS IDs'
+  );
+
+  // 10. .env and .netlify are gitignored
+  const gitignore = readText('.gitignore') || '';
+  const ignoresSensitive =
+    /^\.env$/m.test(gitignore) && /^\.netlify$/m.test(gitignore);
+  report.add(
+    'Sensitive local files gitignored',
+    ignoresSensitive ? 'pass' : 'fail',
+    ignoresSensitive
+      ? '.env and .netlify are excluded in .gitignore'
+      : '.gitignore missing .env or .netlify entry'
+  );
+
+  console.log('\nAshara Interiors — Static Security & Configuration Audit');
+  console.log('─'.repeat(60));
+  for (const check of report.checks) {
+    const label = check.status === 'pass' ? '[PASS]' : check.status === 'fail' ? '[FAIL]' : '[WARN]';
+    console.log(`${label} ${check.name} — ${check.message}`);
+  }
+  console.log('─'.repeat(60));
+  console.log(`Summary: ${report.passed}/${report.checks.length} passed | ${report.warnings} warnings | ${report.failed} failed\n`);
 
   return {
-    total: totalChecks,
-    passed: totalPassed,
-    failed: totalFailed,
-    warnings: totalWarnings,
-    passRate: overallPassRate,
-    audits,
+    total: report.checks.length,
+    passed: report.passed,
+    warnings: report.warnings,
+    failed: report.failed,
+    checks: report.checks,
   };
 }
 
-export default {
-  runCompleteSecurityAudit,
-  auditEccCryptography,
-  auditAdminAuthentication,
-  auditBrowserSecurityApis,
-  auditContentSecurityPolicy,
-  auditDataIntegrity,
-  auditModernWebPractices,
-};
+export default { runCompleteSecurityAudit };

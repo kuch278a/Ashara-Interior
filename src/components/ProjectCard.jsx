@@ -27,6 +27,8 @@ export default function ProjectCard({ work, onSelect, variant = 'desktop' }) {
         <LazyImage
           src={work?.image}
           alt={work?.title}
+          width={isMobile ? 800 : 1600}
+          height={isMobile ? 600 : isDetail ? 900 : 1000}
           loading="lazy"
           fallbackSrc={work?.fallbackImage}
           className={`transition-transform duration-700 ease-out ${

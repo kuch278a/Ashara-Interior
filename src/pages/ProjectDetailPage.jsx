@@ -34,7 +34,7 @@ export default function ProjectDetailPage({ onNavigate, onSelectProject, project
   const renderWide = (src, alt) => (
     src ? (
       <div className="w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-[16/10] max-h-[360px] sm:max-h-[520px] lg:max-h-[640px] overflow-hidden bg-gray-100 dark:bg-gray-800 shadow-sm">
-        <img src={src} alt={alt} loading="lazy" decoding="async" onError={handleImageError} className="w-full h-full object-cover object-center" />
+        <img src={src} alt={alt} width={1600} height={1000} loading="lazy" decoding="async" onError={handleImageError} className="w-full h-full object-cover object-center" />
       </div>
     ) : null
   );
@@ -43,7 +43,7 @@ export default function ProjectDetailPage({ onNavigate, onSelectProject, project
     <div className="max-w-[1400px] mx-auto grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
       {imgs.filter(Boolean).map((imgUrl, idx) => (
         <div key={idx} className={`w-full overflow-hidden bg-gray-100 dark:bg-gray-800 shadow-sm ${isVertical ? 'h-[60vh] sm:h-[75vh]' : 'aspect-[4/3] sm:aspect-[16/10] lg:aspect-[16/9]'}`}>
-          <img src={imgUrl} alt={`${activeProject.title} Detail ${idx + 1}`} loading="lazy" decoding="async" onError={handleImageError} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700 ease-out" />
+          <img src={imgUrl} alt={`${activeProject.title} Detail ${idx + 1}`} width={1200} height={800} loading="lazy" decoding="async" onError={handleImageError} className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700 ease-out" />
         </div>
       ))}
     </div>
@@ -53,7 +53,7 @@ export default function ProjectDetailPage({ onNavigate, onSelectProject, project
     <div className="bg-white dark:bg-ashara-dark min-h-screen animate-fade-in transition-colors duration-300">
       {heroImage && (
         <section className="relative w-full h-screen supports-[height:100svh]:h-[100svh] overflow-hidden bg-gray-100 dark:bg-gray-800">
-          <img src={heroImage} alt={`${activeProject.title} Hero`} loading="eager" decoding="async" fetchpriority="high" onError={handleImageError} className="w-full h-full object-cover object-center" />
+          <img src={heroImage} alt={`${activeProject.title} Hero`} width={1600} height={1000} loading="eager" decoding="async" fetchPriority="high" onError={handleImageError} className="w-full h-full object-cover object-center" />
         </section>
       )}
 

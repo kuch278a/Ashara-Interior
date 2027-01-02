@@ -28,7 +28,15 @@ test.describe('Contact form validation', () => {
     await expect(page.getByRole('button', { name: 'SUBMIT ENQUIRY' })).toBeVisible();
   });
 
-  test('valid form submission shows success message', async ({ page }) => {
+  test('valid form submission shows success message (network mocked)', async ({ page }) => {
+    // Intercept live Firestore & EmailJS requests so CI never writes fake leads or sends real emails.
+    // Abort Firestore WebChannel immediately (so addDoc falls back cleanly without hanging)
+    // and fulfill EmailJS with 200 OK to verify the end-to-end success flow.
+    await page.route('https://firestore.googleapis.com/**', (route) => route.abort('failed'));
+    await page.route('https://api.emailjs.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/plain', body: 'OK' })
+    );
+
     await page.goto('/#contact');
     await expect(page.getByRole('button', { name: 'SUBMIT ENQUIRY' })).toBeVisible();
 
@@ -42,7 +50,7 @@ test.describe('Contact form validation', () => {
     await page.getByRole('button', { name: 'SUBMIT ENQUIRY' }).click();
 
     // Wait for success message (indicates form was submitted and processed)
-    await expect(page.getByText('Enquiry Submitted Successfully')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Enquiry Submitted Successfully')).toBeVisible({ timeout: 15000 });
     
     // Verify the success message shows the client's name
     await expect(page.getByText(/E2E Test Client/)).toBeVisible();

@@ -26,4 +26,11 @@ test.describe('Hash routing', () => {
     await page.goto('/#this-page-does-not-exist');
     await expect(page.getByText('404 — Page Not Found')).toBeVisible();
   });
+
+  test('hash-only navigation updates view without reload', async ({ page }) => {
+    await page.goto('/#projects');
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+    await page.evaluate(() => { window.location.hash = 'contact'; });
+    await expect(page.getByRole('button', { name: 'SUBMIT ENQUIRY' })).toBeVisible();
+  });
 });

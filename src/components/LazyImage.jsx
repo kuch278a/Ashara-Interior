@@ -47,6 +47,8 @@ export default function LazyImage({
   loading = 'lazy',
   priority = false,
   aspectRatio,
+  width = 1600,
+  height = 1000,
   fallbackSrc,
   className = '',
   objectFit = 'cover',
@@ -66,7 +68,7 @@ export default function LazyImage({
 
   return (
     <div 
-      className="relative overflow-hidden"
+      className="relative w-full h-full overflow-hidden"
       style={aspectRatio ? { aspectRatio } : undefined}
     >
       {/* Skeleton placeholder - shown until loaded or error */}
@@ -78,9 +80,11 @@ export default function LazyImage({
       <img
         src={src}
         alt={alt}
+        width={width}
+        height={height}
         loading={loading}
         decoding="async"
-        fetchpriority={priority ? 'high' : undefined}
+        fetchPriority={priority ? 'high' : undefined}
         onLoad={handleLoad}
         onError={handleError}
         className={`w-full h-full transition-opacity duration-300 ${

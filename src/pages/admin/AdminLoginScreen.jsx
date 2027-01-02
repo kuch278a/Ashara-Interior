@@ -83,7 +83,7 @@ export default function AdminLoginScreen({
             <button onClick={() => onNavigate('home')} className="text-ashara-teal dark:text-white hover:text-ashara-teal dark:hover:text-white font-medium transition flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ashara-gold rounded-sm">
               ← Return to Public Gallery
             </button>
-            <span className="text-[10px] font-mono text-ashara-teal dark:text-white">v2.4 Atelier</span>
+            <span className="text-[10px] font-mono text-ashara-teal dark:text-white">v1.0 Atelier</span>
           </div>
         </div>
       </div>

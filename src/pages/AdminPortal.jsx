@@ -118,6 +118,11 @@ export default function AdminPortal({ onNavigate }) {
   const [isRestoring, setIsRestoring] = useState(false);
   const toastTimerRef = useRef(null);
   const updatingLeadRef = useRef(null);
+  const adminUserRef = useRef(adminUser);
+
+  useEffect(() => {
+    adminUserRef.current = adminUser;
+  }, [adminUser]);
 
   const showToast = useCallback((message, type = 'success') => {
     setNotification({ message, type });
@@ -158,16 +163,16 @@ export default function AdminPortal({ onNavigate }) {
     return () => { if (typeof unsub === 'function') unsub(); };
   }, [adminUser, authVerified, loadAllData]);
 
-  // Listen for Firebase auth state changes (handles session expiry, logout from another tab, etc.)
+  // Listen once for Firebase auth state changes (handles session expiry, logout from another tab, etc.)
   useEffect(() => {
     const unsubscribe = onAdminAuthStateChanged(({ authenticated, user }) => {
       if (authenticated && user?.email) {
-        const verifiedUser = { email: user.email, name: 'Studio Director' };
+        const verifiedUser = { email: user.email, name: user.displayName || 'Studio Director' };
         setAdminUser(verifiedUser);
         setAuthVerified(true);
       } else {
         setAuthVerified(true);
-        if (adminUser) {
+        if (adminUserRef.current) {
           setAdminUser(null);
           sessionStorage.removeItem('ashara_admin_auth');
           showToast('Session expired. Please log in again.', 'warning');
@@ -175,7 +180,7 @@ export default function AdminPortal({ onNavigate }) {
       }
     });
     return unsubscribe;
-  }, [adminUser, showToast]);
+  }, [showToast]);
 
   useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
@@ -302,16 +307,17 @@ export default function AdminPortal({ onNavigate }) {
         heroOrder: toOrderNumber(editingProject.heroOrder),
         displayOrder: toOrderNumber(editingProject.displayOrder),
       };
-      
-      console.log('[DEBUG] Project gallery BEFORE uploads:', projectData.gallery?.length, 'images');
-      
+
+      let usedLocalFallback = false;
       if (projectImageFile) {
         const r = await uploadImage(projectImageFile, 'projects', (p) => {
           const fp = p.stage === 'done' ? 100 : p.percent;
           setUploadStatus({ active: true, stage: p.stage === 'compressing' ? 'Optimizing architectural photo...' : `Uploading main image (${p.percent}%)...`, percent: 5 + Math.round(fp * 0.35) });
         });
-        if (r.success) { projectData.image = r.url; }
-        else { showToast('Image processing failed: ' + (r.error || 'Unknown error'), 'error'); setUploadStatus({ active: false, stage: '', percent: 0 }); return; }
+        if (r.success) {
+          projectData.image = r.url;
+          if (r.isFallback) usedLocalFallback = true;
+        } else { showToast('Image processing failed: ' + (r.error || 'Unknown error'), 'error'); setUploadStatus({ active: false, stage: '', percent: 0 }); return; }
       }
       if (projectGalleryFiles.length > 0) {
         const galleryUrls = [];
@@ -324,15 +330,18 @@ export default function AdminPortal({ onNavigate }) {
               percent: 40 + Math.round(((i + fp / 100) / projectGalleryFiles.length) * 50)
             });
           });
-          if (r.success) { galleryUrls.push(r.url); }
-          else { failed++; console.warn(`Gallery image ${i + 1} failed:`, r.error || 'Unknown error'); }
+          if (r.success) {
+            galleryUrls.push(r.url);
+            if (r.isFallback) usedLocalFallback = true;
+          } else { failed++; console.warn(`Gallery image ${i + 1} failed:`, r.error || 'Unknown error'); }
         }
         if (failed > 0) showToast(`${failed} of ${projectGalleryFiles.length} gallery image(s) failed to upload and were skipped`, 'error');
         if (galleryUrls.length > 0) projectData.gallery = [...(projectData.gallery || []), ...galleryUrls];
       }
-      
-      console.log('[DEBUG] Project gallery AFTER uploads:', projectData.gallery?.length, 'images');
-      console.log('[DEBUG] Gallery URLs:', projectData.gallery);
+
+      if (usedLocalFallback) {
+        showToast('Cloud storage unavailable — image embedded as compressed fallback.', 'info');
+      }
       
       if (projectData.image && !isSafeImageUrl(projectData.image)) {
         showToast('Project image URL must use http:// or https://.', 'error');

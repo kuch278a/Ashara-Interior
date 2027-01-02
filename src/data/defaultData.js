@@ -321,7 +321,7 @@ export const DEFAULT_PROJECTS_LIST = [
   },
   {
     id: 21,
-    title: 'Ethiopian Custom\'s Commission Meeting Room',
+    title: 'Ethiopian Customs Commission Meeting Room',
     category: 'INTERIOR',
     subtitle: 'Meshualekia | 2025 G.C.',
     image: new URL("../assets/projects/page_62_img_03.jpeg", import.meta.url).href,
@@ -339,7 +339,7 @@ export const DEFAULT_PROJECTS_LIST = [
   },
   {
     id: 22,
-    title: 'Ethiopian Custom\'s Commission VIP Lounge',
+    title: 'Ethiopian Customs Commission VIP Lounge',
     category: 'INTERIOR',
     subtitle: 'Meshualekia | 2025 G.C.',
     image: new URL("../assets/projects/page_64_img_04.jpeg", import.meta.url).href,
@@ -366,7 +366,7 @@ export const DEFAULT_PROJECTS_LIST = [
   },
   {
     id: 23,
-    title: 'Minister of Revenue Building Facad Design',
+    title: 'Minister of Revenue Building Facade Design',
     category: 'ARCHITECTURE',
     subtitle: 'Megenagna | 2023 G.C.',
     image: new URL("../assets/projects/page_67_img_04.jpeg", import.meta.url).href,
@@ -400,7 +400,7 @@ export const DEFAULT_PROJECTS_LIST = [
   },
   {
     id: 25,
-    title: 'Apartment Facad Design',
+    title: 'Apartment Facade Design',
     category: 'ARCHITECTURE',
     subtitle: 'Lebu | 2024 G.C.',
     image: new URL("../assets/projects/page_70_img_02.jpeg", import.meta.url).href,
@@ -415,7 +415,7 @@ export const DEFAULT_PROJECTS_LIST = [
   },
   {
     id: 26,
-    title: 'Residential Fasad Design',
+    title: 'Residential Facade Design',
     category: 'ARCHITECTURE',
     subtitle: 'CMC | 2024 G.C.',
     image: new URL("../assets/projects/page_72_img_02.jpeg", import.meta.url).href,

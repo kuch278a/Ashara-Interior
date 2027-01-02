@@ -84,7 +84,11 @@ export default function ContactPage() {
 
     setIsSubmitting(true);
     try {
-      await submitConsultation(clean);
+      const result = await submitConsultation(clean);
+      if (result && result.success === false) {
+        setSubmitError(true);
+        return;
+      }
       sessionStorage.setItem('ashara_last_contact_time', String(Date.now()));
       setSubmitted(true);
     } catch {
@@ -125,7 +129,7 @@ export default function ContactPage() {
                 <MapPin className="w-4 h-4 mt-1 shrink-0 stroke-[1.5]" aria-hidden="true" />
                 <div className="leading-relaxed">
                   <p className="font-medium">Ashara Interiors</p>
-                  <p>Megenagna, Infront of Ethio Ceramics</p>
+                  <p>Megenagna, In front of Ethio Ceramics</p>
                   <p>Bete Sahlite-Mihret Building, 4th Floor</p>
                   <p>Addis Ababa, Ethiopia</p>
                 </div>
@@ -191,9 +195,11 @@ export default function ContactPage() {
                 <FormField
                   ref={fullNameRef}
                   id="fullName"
+                  name="fullName"
                   label="Full Name"
                   hideLabel
                   type="text"
+                  autoComplete="name"
                   required
                   maxLength={200}
                   placeholder="Full Name"
@@ -206,9 +212,11 @@ export default function ContactPage() {
                   <FormField
                     ref={emailRef}
                     id="email"
+                    name="email"
                     label="Email Address"
                     hideLabel
                     type="email"
+                    autoComplete="email"
                     required
                     maxLength={320}
                     placeholder="Email Address"
@@ -219,9 +227,11 @@ export default function ContactPage() {
                   <FormField
                     ref={telephoneRef}
                     id="telephone"
+                    name="telephone"
                     label="Telephone"
                     hideLabel
                     type="tel"
+                    autoComplete="tel"
                     maxLength={40}
                     placeholder="Telephone"
                     value={form.telephone}
@@ -233,10 +243,12 @@ export default function ContactPage() {
                 <FormField
                   ref={enquiryRef}
                   id="enquiry"
+                  name="enquiry"
                   label="Enquiry"
                   hideLabel
                   as="textarea"
                   rows={6}
+                  autoComplete="off"
                   required
                   maxLength={5000}
                   placeholder="Tell us about your enquiry - New construction / renovation / remodel."

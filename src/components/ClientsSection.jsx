@@ -56,6 +56,8 @@ export default function ClientsSection() {
             <img
               src={client.image}
               alt={`${client.name} logo`}
+              width={200}
+              height={112}
               loading="lazy"
               decoding="async"
               className={`h-20 sm:h-24 md:h-28 ${client.darkImage ? 'dark:hidden' : ''} w-auto max-w-full object-contain transition-all duration-300 hover:scale-110 no-outline client-logo-img outline-none border-0 shadow-none`}
@@ -65,6 +67,8 @@ export default function ClientsSection() {
               <img
                 src={client.darkImage}
                 alt={`${client.name} logo`}
+                width={200}
+                height={112}
                 loading="lazy"
                 decoding="async"
                 className={`h-20 sm:h-24 md:h-28 hidden dark:block w-auto max-w-full object-contain transition-all duration-300 hover:scale-110 no-outline client-logo-img outline-none border-0 shadow-none`}

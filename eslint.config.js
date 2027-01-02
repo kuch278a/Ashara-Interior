@@ -39,7 +39,7 @@ export default [
     },
   },
   {
-    files: ['vite.config.js', 'playwright.config.js', 'eslint.config.js', 'scripts/**/*.js'],
+    files: ['vite.config.js', 'playwright.config.js', 'eslint.config.js', 'scripts/**/*.js', 'src/services/securityAudit.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

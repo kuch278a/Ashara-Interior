@@ -45,7 +45,7 @@ export default function Footer({ onNavigate }) {
     e.preventDefault();
     setCopied(true);
     setTimeout(() => setCopied(false), 2400);
-    const url = typeof window !== 'undefined' ? window.location.href : 'https://asharainteriors.com';
+    const url = typeof window !== 'undefined' ? window.location.href : 'https://kuch278a.github.io/Ashara-Interior/';
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(url).catch(() => {});
     }
@@ -94,7 +94,7 @@ export default function Footer({ onNavigate }) {
           <div className="space-y-2 text-xs text-white/90">
             <h3 className="font-bold text-[16px] text-white mb-4">Address</h3>
             <p>Megenagna</p>
-            <p>Infront of Ethio Ceramics</p>
+            <p>In front of Ethio Ceramics</p>
             <p>Bete Sahlite-Mihret Building, 4th Floor</p>
             <p>Addis Ababa, Ethiopia</p>
           </div>
