@@ -1,0 +1,25 @@
+Security Hardening Applied
+HTTP Security Headers (netlify.toml, firebase.json, vite.config.js): Added HTTP-level Content-Security-Policy (with frame-ancestors 'none' and upgrade-insecure-requests), X-Frame-Options: DENY, Cross-Origin-Opener-Policy: same-origin, Cross-Origin-Resource-Policy: same-origin, X-Permitted-Cross-Domain-Policies: none, and Strict-Transport-Security. Confirmed live on https://ashara-interiors.netlify.app/.
+Standalone 404 (public/404.html): Added strict default-src 'none' CSP, nosniff, and no-referrer.
+Production Build (vite.config.js): Explicitly disabled source maps (sourcemap: false; 0 .map files in dist/).
+Firebase Rules (firestore.rules): Added schema/type/length validation on projects (title), testimonials (quote), and deleted_defaults (keys().hasOnly(['deletedAt'])).
+Client Auth, Uploads & Forms (firebaseService.js, AdminPortal.jsx):
+ensureFirebaseAuth() now checks both !isAnonymous and the admin email allowlist.
+Removed initial sessionStorage auto-trust in AdminPortal (waits for Firebase Auth verification).
+uploadImage() enforces an explicit MIME allowlist (JPG/PNG/WebP/GIF/HEIC), blocks SVG, and caps raw files at 15 MB.
+submitConsultation() explicitly allowlists and length-caps the 6 fields accepted by firestore.rules.
+Dependencies: Removed unused ecc from package-lock.json and patched the high-severity js-yaml CVE via npm audit fix.
+Already Verified Safe: No dangerouslySetInnerHTML/eval(), all external links use rel="noopener noreferrer", CSV export neutralizes formula injection (toSafeCsvCell), mailto: links strip CR/LF, and backup restore strips __proto__/constructor/prototype and validates image URLs.
+Verification Results
+npm run lint — 0 errors, 0 warnings
+npm run audit:security — 15/15 passed, 0 warnings, 0 failed
+npm run build — clean (10.05s, 0 .map files)
+Playwright E2E — 20/20 passed (26.8s)
+GitHub Actions (3886c0b): Tests (1m18s) PASS, Deploy to GitHub Pages (53s) PASS
+Netlify (6b38a70e461465012ba90d51): LIVE with all new security headers verified via curl -sI
+Remaining Manual Items (Require Your Accounts)
+Rotate the Firebase Admin Password: Change the password for asharainteriorplc@gmail.com in Firebase Console → Authentication → Users (the old password existed in prior git history/bundles). Also consider verifying that email address in Firebase Auth, after which we can require request.auth.token.email_verified == true in firestore.rules and storage.rules.
+Deploy Updated Firebase Rules: Using the owner Google account of ashara-interiors, run firebase login --reauth then firebase deploy --only firestore:rules,storage (fixes the live HTTP 403 on deleted_defaults and activates the new validation rules).
+Firebase App Check & Authorized Domains: Add ashara-interiors.netlify.app to Authorized Domains, and optionally enable Firebase App Check (reCAPTCHA v3) to protect the public consultations write endpoint against automated spam.
+Remaining npm audit advisory: @grpc/grpc-js <=1.13.6 (transitive inside firebase@12.18.0) is flagged as high severity for server-side gRPC handling; it is not executed by the browser client SDK, and its fix requires a breaking upgrade to firebase@13.5.1. Upgrade deliberately when you're ready to re-test Firebase v13.
+Purge old password from Git history (optional): Since commit history previously contained the old admin password and debug files, rotating the password immediately is the primary safeguard; rewriting shared GitHub history is only needed if you want old commits scrubbed too.
