@@ -30,6 +30,12 @@ function canAccessAdmin() {
   return new URLSearchParams(window.location.search).get('key') === ADMIN_SECRET_KEY;
 }
 
+function isAdminRoute() {
+  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  const path = window.location.pathname.toLowerCase();
+  return hash === 'admin' || path.endsWith('/admin') || path.endsWith('/admin/');
+}
+
 function getInitialPage() {
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
   if (hash === 'admin') return canAccessAdmin() ? 'admin' : '404';
@@ -149,8 +155,12 @@ export default function App() {
 
   const handleNavigate = (page) => {
     setActivePage(page);
-    if (page === 'home') history.pushState(null, '', window.location.pathname);
-    else window.location.hash = page;
+    if (page === 'home') {
+      const cleanPath = window.location.pathname.replace(/\/admin\/?$/i, '/') || '/';
+      history.pushState(null, '', cleanPath);
+    } else {
+      window.location.hash = page;
+    }
   };
 
   const handleSelectProject = (project) => {
@@ -159,13 +169,15 @@ export default function App() {
     window.location.hash = 'project-detail/' + encodeURIComponent(project.id);
   };
 
+  const hideSiteChrome = activePage === 'admin' || (activePage === '404' && isAdminRoute());
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-ashara-teal dark:bg-ashara-dark dark:text-white font-sans antialiased transition-colors duration-300">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100000] focus:px-4 focus:py-2 focus:bg-ashara-teal focus:text-white focus:font-medium focus:shadow-xl focus:outline-none focus:ring-2 focus:ring-ashara-gold rounded">
         Skip to main content
       </a>
 
-      {activePage !== 'admin' && (
+      {!hideSiteChrome && (
         <Navbar activePage={activePage} setActivePage={handleNavigate} theme={theme} toggleTheme={toggleTheme} />
       )}
 
@@ -207,7 +219,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      {activePage !== 'admin' && activePage !== 'home' && <Footer onNavigate={handleNavigate} />}
+      {!hideSiteChrome && activePage !== 'home' && <Footer onNavigate={handleNavigate} />}
     </div>
   );
 }

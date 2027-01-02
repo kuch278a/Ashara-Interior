@@ -24,12 +24,23 @@ test.describe('Admin gate', () => {
     await page.goto('/#admin');
     await expect(page.getByText('404 — Page Not Found')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.locator('header')).toHaveCount(0);
+    await expect(page.locator('footer')).toHaveCount(0);
   });
 
   test('blocks #admin with a wrong key', async ({ page }) => {
     await page.goto('/?key=definitely-the-wrong-key#admin');
     await expect(page.getByText('404 — Page Not Found')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.locator('header')).toHaveCount(0);
+    await expect(page.locator('footer')).toHaveCount(0);
+  });
+
+  test('blocks /admin path without header or footer', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page.getByText('404 — Page Not Found')).toBeVisible();
+    await expect(page.locator('header')).toHaveCount(0);
+    await expect(page.locator('footer')).toHaveCount(0);
   });
 
   test('grants access with the correct key and renders the login screen', async ({ page }) => {
@@ -40,5 +51,7 @@ test.describe('Admin gate', () => {
     // error boundary instead of the login form.
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.getByText('The studio could not be loaded')).toHaveCount(0);
+    await expect(page.locator('header')).toHaveCount(0);
+    await expect(page.locator('footer')).toHaveCount(0);
   });
 });
