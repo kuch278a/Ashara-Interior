@@ -1,23 +1,69 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <meta charset="utf-8">
-    <title>Ashara Interiors</title>
-    <script type="text/javascript">
-      // GitHub Pages SPA redirect handler
-      var pathSegmentsToKeep = 1;
-      var l = window.location;
-      var repoName = l.pathname.split('/')[1] || '';
-      var subPath = l.pathname.split('/').slice(2).join('/');
-      
-      var target = l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
-        '/' + (repoName ? repoName + '/' : '') +
-        (subPath ? '#' + subPath : '') +
-        l.search;
-      
-      window.location.replace(target);
-    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 — Page Not Found | Ashara Interiors</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        color: #1e4e4e;
+        font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+        text-align: center;
+        padding: 24px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0a1525;
+          color: #ffffff;
+        }
+      }
+      .wrap {
+        max-width: 448px;
+      }
+      .eyebrow {
+        margin: 0 0 24px;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0 0 24px;
+        font-size: clamp(44px, 8vw, 72px);
+        font-weight: 300;
+        line-height: 1.05;
+      }
+      p.desc {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+        font-weight: 300;
+        line-height: 1.6;
+        opacity: 0.85;
+      }
+    </style>
   </head>
   <body>
+    <main class="wrap">
+      <p class="eyebrow">404 — Page Not Found</p>
+      <h1>Lost in Space</h1>
+      <p class="desc">
+        The page you're looking for doesn't exist. It may have been moved,
+        deleted, or you may have mistyped the URL.
+      </p>
+    </main>
   </body>
 </html>

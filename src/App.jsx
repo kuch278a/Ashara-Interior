@@ -36,7 +36,17 @@ function isAdminRoute() {
   return hash === 'admin' || path.endsWith('/admin') || path.endsWith('/admin/');
 }
 
+function isRootPath() {
+  const path = window.location.pathname.toLowerCase().replace(/\/index\.html$/, '');
+  const normalized = path.endsWith('/') ? path : `${path}/`;
+  return normalized === '/' || normalized === '/ashara-interior/';
+}
+
 function getInitialPage() {
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/admin') || path.endsWith('/admin/')) return canAccessAdmin() ? 'admin' : '404';
+  if (!isRootPath()) return '404';
+
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
   if (hash === 'admin') return canAccessAdmin() ? 'admin' : '404';
   if (/^project-detail(\/|$)/.test(hash)) return 'project-detail';
@@ -45,8 +55,6 @@ function getInitialPage() {
   const pageParam = new URLSearchParams(window.location.search).get('page');
   if (pageParam && VALID_PAGES.includes(pageParam.toLowerCase())) return pageParam.toLowerCase();
 
-  const path = window.location.pathname.toLowerCase();
-  if (path.endsWith('/admin') || path.endsWith('/admin/')) return canAccessAdmin() ? 'admin' : '404';
   return hash ? '404' : 'home';
 }
 

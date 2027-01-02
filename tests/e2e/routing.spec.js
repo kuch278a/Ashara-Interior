@@ -33,4 +33,12 @@ test.describe('Hash routing', () => {
     await page.evaluate(() => { window.location.hash = 'contact'; });
     await expect(page.getByRole('button', { name: 'SUBMIT ENQUIRY' })).toBeVisible();
   });
+
+  test('direct /contact and /project paths render 404', async ({ page }) => {
+    await page.goto('/contact');
+    await expect(page.getByText('404 — Page Not Found')).toBeVisible();
+
+    await page.goto('/project');
+    await expect(page.getByText('404 — Page Not Found')).toBeVisible();
+  });
 });
