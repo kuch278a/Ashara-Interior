@@ -28,11 +28,21 @@ export default function ServicesPage({ onNavigate, onSelectProject }) {
     <div className="bg-[#FAF8F5] dark:bg-ashara-dark min-h-screen animate-fade-in transition-colors duration-300">
       {/* 1. HERO */}
       <section className="w-full">
-        <div className="relative w-full h-screen supports-[height:100svh]:h-[100svh] min-h-[500px] bg-black flex flex-col items-center justify-center text-center px-6">
-          <div className="absolute inset-0 bg-cover bg-center opacity-40" style={{ backgroundImage: `url(${asset_1})` }} />
+        <div className="relative w-full h-screen supports-[height:100svh]:h-[100svh] min-h-[500px] bg-black flex flex-col items-center justify-center text-center px-6 overflow-hidden">
+          <img
+            src={asset_1}
+            alt="Dramatically lit vaulted brick architectural arches"
+            width={1312}
+            height={811}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-80 brightness-110 select-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/60" aria-hidden="true" />
           <div className="relative z-10 max-w-4xl mx-auto space-y-6">
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-white font-normal">How We Work</h1>
-            <p className="text-lg sm:text-base leading-relaxed text-white font-light max-w-3xl mx-auto">
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-white font-normal drop-shadow-sm">How We Work</h1>
+            <p className="text-base sm:text-lg leading-relaxed text-white/95 font-light max-w-3xl mx-auto drop-shadow-sm">
               Ashara Interiors is an interior design, architecture, and build company passionate about creating inspiring spaces that radiate positivity and reflect our clients' unique identities.
               Specializing in governmental bureaus, commercial spaces, hotels, residential projects, and cultural landmarks, we offer comprehensive services ranging from stand-alone interior design to complete turnkey solutions. On larger projects, we seamlessly integrate with your existing team of architects and contractors, or provide end-to-end project management from concept to completion.
             </p>
