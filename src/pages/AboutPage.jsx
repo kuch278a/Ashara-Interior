@@ -5,6 +5,7 @@ import { getInitialProjects, subscribeToProjects } from '../services/firebaseSer
 import sortProjects from '../utils/sortProjects';
 import { handleImageError } from '../utils/imageFallback';
 import asset_1 from '../assets/p6_revenues.jpg';
+import aboutHeroImg from '../assets/about_hero.jpg';
 import ceoImage from '../assets/michael_dessalegn.jpg';
 import ourServiceImg from '../assets/our_service.jpg';
 import visionImg from '../assets/projects/stitched_adama_lounge.jpeg';
@@ -23,12 +24,25 @@ export default function AboutPage({ onNavigate, onSelectProject }) {
     <div className="bg-white dark:bg-ashara-dark min-h-screen animate-fade-in transition-colors duration-300">
       {/* 1. HERO */}
       <section className="w-full">
-        <div className="relative w-full h-screen supports-[height:100svh]:h-[100svh] min-h-[500px] bg-gradient-to-b from-ashara-teal/20 to-ashara-teal/5 dark:from-ashara-teal/10 dark:to-ashara-teal/5 flex flex-col items-center justify-center text-center overflow-hidden" style={{ backgroundImage: `url(${asset_1})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
-          {/* Overlay for text legibility */}
-          <div className="absolute inset-0 bg-gradient-to-b from-white/60 to-white/40 dark:from-ashara-dark/60 dark:to-ashara-dark/40" />
-          <div className="relative z-10 space-y-2 text-ashara-teal dark:text-white px-4">
-            <span className="text-[14px] sm:text-[20px] uppercase tracking-[0.3em] font-semibold">WE CREATE</span>
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal">About Us</h1>
+        <div className="relative w-full h-screen supports-[height:100svh]:h-[100svh] min-h-[500px] bg-ashara-sky dark:bg-ashara-dark flex flex-col items-center justify-center text-center overflow-hidden">
+          <img
+            src={aboutHeroImg}
+            alt="Minimalist white louvered architectural facade against a clear sky"
+            width={1344}
+            height={756}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            className="absolute inset-0 w-full h-full object-cover object-left-bottom select-none"
+          />
+          <div className="absolute inset-0 bg-ashara-sky/10 dark:bg-ashara-dark/65 transition-colors duration-300" aria-hidden="true" />
+          <div className="relative z-10 space-y-2.5 text-ashara-charcoal dark:text-white px-4">
+            <span className="block text-[11px] sm:text-xs uppercase tracking-[0.28em] font-semibold text-ashara-charcoal/85 dark:text-white/90">
+              THE COMPANY
+            </span>
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight">
+              About Us
+            </h1>
           </div>
         </div>
       </section>
