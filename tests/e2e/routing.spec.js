@@ -41,4 +41,14 @@ test.describe('Hash routing', () => {
     await page.goto('/project');
     await expect(page.getByText('404 — Page Not Found')).toBeVisible();
   });
+
+  test('#about-us alias and About Us navbar button render About page', async ({ page }) => {
+    await page.goto('/#about-us');
+    await expect(page.getByRole('heading', { name: 'About Us' })).toBeVisible();
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'About Us' }).first().click();
+    await expect(page).toHaveURL(/#about$/);
+    await expect(page.getByRole('heading', { name: 'About Us' })).toBeVisible();
+  });
 });

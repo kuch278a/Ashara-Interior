@@ -15,7 +15,7 @@ export default function Navbar({ activePage, setActivePage, theme, toggleTheme }
     { id: 'home', label: 'Home' },
     { id: 'projects', label: 'Projects' },
     { id: 'services', label: 'Services' },
-    { id: 'about us', label: 'About Us' },
+    { id: 'about', label: 'About Us' },
     { id: 'contact', label: 'Contact' },
   ];
 

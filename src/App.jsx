@@ -49,6 +49,7 @@ function getInitialPage() {
 
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
   if (hash === 'admin') return canAccessAdmin() ? 'admin' : '404';
+  if (hash === 'about-us') return 'about';
   if (/^project-detail(\/|$)/.test(hash)) return 'project-detail';
   if (VALID_PAGES.includes(hash)) return hash;
 
