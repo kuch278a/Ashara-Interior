@@ -81,24 +81,29 @@ if (isFirebaseConfigured) {
 
 const isCloudReady = () => Boolean(isFirebaseConfigured && db);
 
+const ADMIN_EMAIL = 'asharainteriorplc@gmail.com';
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const ALLOWED_UPLOAD_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+  'image/heic-sequence',
+  'image/heif-sequence'
+]);
+
 /**
- * Ensure there is an active Firebase Auth session.
- * Returns the current authenticated user if one exists.
- * Does NOT sign in anonymously - admin operations require proper email/password login.
+ * Ensure there is an active, authorized non-anonymous Firebase Admin session.
  */
 async function ensureFirebaseAuth() {
   if (isFirebaseConfigured && auth) {
-    if (auth.currentUser) {
-      // Check if user is NOT anonymous (admin login required)
-      if (auth.currentUser.isAnonymous) {
-        console.warn('Anonymous user detected. Admin operations require email/password login.');
-        return null;
-      }
-      return auth.currentUser;
+    const user = auth.currentUser;
+    if (user && !user.isAnonymous && (user.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      return user;
     }
-    
-    // No authenticated user - admin must log in via email/password
-    console.warn('No authenticated user. Admin operations require login.');
     return null;
   }
   return null;
@@ -176,8 +181,16 @@ async function fetchRemoteTombstones() {
 export async function uploadImage(file, folder = 'images', onProgress = null) {
   if (!file) return { success: false, error: 'No file provided' };
   const rawType = (file.type || '').toLowerCase();
-  if (rawType === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) {
+  const fileName = file.name || '';
+  if (rawType === 'image/svg+xml' || /\.svg$/i.test(fileName)) {
     return { success: false, error: 'SVG images are not permitted for security reasons.' };
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return { success: false, error: 'Image file exceeds the 15 MB upload limit.' };
+  }
+  const hasAllowedExt = /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(fileName);
+  if (rawType ? !ALLOWED_UPLOAD_TYPES.has(rawType) : !hasAllowedExt) {
+    return { success: false, error: 'Unsupported image format. Please upload JPG, PNG, WebP, GIF, or HEIC.' };
   }
 
   // 1. Client-side compression to prevent uploading multi-megabyte raw photos
@@ -344,8 +357,12 @@ async function sendEnquiryEmail(payload) {
  * Save a new consultation booking enquiry
  */
 export async function submitConsultation(inquiryData) {
+  // Explicitly allowlist only the 6 fields accepted by firestore.rules
   const payload = {
-    ...inquiryData,
+    fullName: String(inquiryData?.fullName ?? '').trim().slice(0, 200),
+    email: String(inquiryData?.email ?? '').trim().slice(0, 320),
+    telephone: String(inquiryData?.telephone ?? '').trim().slice(0, 40),
+    enquiry: String(inquiryData?.enquiry ?? '').trim().slice(0, 5000),
     createdAt: new Date().toISOString(),
     status: 'new' // 'new' | 'contacted' | 'completed'
   };
@@ -744,8 +761,6 @@ export const deleteTestimonial = testimonialsService.remove;
 // ----------------------------------------------------
 // 3. AUTHENTICATION HELPERS
 // ----------------------------------------------------
-
-const ADMIN_EMAIL = 'asharainteriorplc@gmail.com';
 
 /**
  * Sign in with Firebase Email/Password authentication.

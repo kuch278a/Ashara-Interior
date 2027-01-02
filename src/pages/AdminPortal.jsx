@@ -68,16 +68,7 @@ function sanitizeBackupRecord(record) {
 }
 
 export default function AdminPortal({ onNavigate }) {
-  const [adminUser, setAdminUser] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem('ashara_admin_auth');
-      if (!saved) return null;
-      const parsed = JSON.parse(saved);
-      if (parsed?.email) return parsed;
-      sessionStorage.removeItem('ashara_admin_auth');
-      return null;
-    } catch { return null; }
-  });
+  const [adminUser, setAdminUser] = useState(null);
   const [authVerified, setAuthVerified] = useState(!isFirebaseConfigured);
 
   const [loginEmail, setLoginEmail] = useState('');

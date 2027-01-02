@@ -19,7 +19,10 @@ service cloud.firestore {
     // ──────────────────────────────────────────────
     match /projects/{projectId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+                   && request.resource.data.title is string
+                   && request.resource.data.title.size() > 0
+                   && request.resource.data.title.size() <= 200;
     }
 
     // ──────────────────────────────────────────────
@@ -28,7 +31,10 @@ service cloud.firestore {
     // ──────────────────────────────────────────────
     match /testimonials/{testimonialId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+                   && request.resource.data.quote is string
+                   && request.resource.data.quote.size() > 0
+                   && request.resource.data.quote.size() <= 2000;
     }
 
     // ──────────────────────────────────────────────
@@ -49,7 +55,11 @@ service cloud.firestore {
     // ──────────────────────────────────────────────
     match /deleted_defaults/{markerId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+                   && request.resource.data.keys().hasOnly(['deletedAt'])
+                   && request.resource.data.deletedAt is string
+                   && request.resource.data.deletedAt.size() > 0
+                   && request.resource.data.deletedAt.size() <= 64;
     }
 
     // ──────────────────────────────────────────────

@@ -9,7 +9,7 @@ export default defineConfig({
     port: 3000,
     headers: {
       'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'SAMEORIGIN',
+      'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
     }
@@ -18,13 +18,14 @@ export default defineConfig({
     port: 4173,
     headers: {
       'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'SAMEORIGIN',
+      'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
     }
   },
   build: {
     target: 'esnext',
+    sourcemap: false,
     cssCodeSplit: true,
     chunkSizeWarningLimit: 600,
     minify: 'terser',

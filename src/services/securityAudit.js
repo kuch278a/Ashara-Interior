@@ -185,6 +185,71 @@ export function runCompleteSecurityAudit() {
       : '.gitignore missing .env or .netlify entry'
   );
 
+  // 11. Production HTTP headers enforce CSP frame-ancestors & clickjacking protection
+  const netlifyToml = readText('netlify.toml') || '';
+  const firebaseJson = readText('firebase.json') || '';
+  const hasHttpCsp =
+    /Content-Security-Policy/.test(netlifyToml) &&
+    /frame-ancestors 'none'/.test(netlifyToml) &&
+    /X-Frame-Options = "DENY"/.test(netlifyToml) &&
+    /Content-Security-Policy/.test(firebaseJson) &&
+    /frame-ancestors 'none'/.test(firebaseJson);
+  report.add(
+    'HTTP CSP and anti-clickjacking headers',
+    hasHttpCsp ? 'pass' : 'fail',
+    hasHttpCsp
+      ? 'netlify.toml and firebase.json enforce CSP frame-ancestors none and DENY framing'
+      : 'Missing HTTP-level CSP or frame-ancestors none in netlify.toml/firebase.json'
+  );
+
+  // 12. public/404.html enforces strict CSP and nosniff
+  const notFoundHtml = readText('public/404.html') || '';
+  const has404Csp =
+    /default-src 'none'/.test(notFoundHtml) &&
+    /X-Content-Type-Options" content="nosniff"/.test(notFoundHtml);
+  report.add(
+    'Standalone 404.html hardened',
+    has404Csp ? 'pass' : 'fail',
+    has404Csp
+      ? 'public/404.html sets strict default-src none CSP and nosniff'
+      : 'public/404.html missing strict CSP or nosniff meta tag'
+  );
+
+  // 13. vite.config.js disables production source maps
+  const viteConfig = readText('vite.config.js') || '';
+  const noSourceMaps = /sourcemap:\s*false/.test(viteConfig);
+  report.add(
+    'Production source maps disabled',
+    noSourceMaps ? 'pass' : 'fail',
+    noSourceMaps
+      ? 'vite.config.js explicitly sets sourcemap: false'
+      : 'vite.config.js does not explicitly set sourcemap: false'
+  );
+
+  // 14. Unused mock crypto dependency absent from package.json
+  const pkgJson = JSON.parse(readText('package.json') || '{}');
+  const hasUnusedEcc = Boolean(pkgJson?.dependencies?.ecc || pkgJson?.devDependencies?.ecc);
+  report.add(
+    'No unused ecc mock dependency',
+    !hasUnusedEcc ? 'pass' : 'fail',
+    !hasUnusedEcc
+      ? 'Unused ecc package removed from package.json'
+      : 'Unused ecc package is still listed in package.json'
+  );
+
+  // 15. Upload handler enforces MIME allowlist and size limit
+  const uploadHardened =
+    /ALLOWED_UPLOAD_TYPES/.test(fbService) &&
+    /MAX_UPLOAD_BYTES/.test(fbService) &&
+    /image\/svg\+xml/.test(fbService);
+  report.add(
+    'Client upload validation hardened',
+    uploadHardened ? 'pass' : 'fail',
+    uploadHardened
+      ? 'uploadImage() enforces MIME allowlist, 15MB cap, and blocks SVG'
+      : 'uploadImage() missing MIME allowlist, size cap, or SVG block'
+  );
+
   console.log('\nAshara Interiors — Static Security & Configuration Audit');
   console.log('─'.repeat(60));
   for (const check of report.checks) {
