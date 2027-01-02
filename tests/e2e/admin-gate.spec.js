@@ -26,6 +26,7 @@ test.describe('Admin gate', () => {
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
     await expect(page.locator('header')).toHaveCount(0);
     await expect(page.locator('footer')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back to Home' })).toHaveCount(0);
   });
 
   test('blocks #admin with a wrong key', async ({ page }) => {
@@ -34,6 +35,7 @@ test.describe('Admin gate', () => {
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
     await expect(page.locator('header')).toHaveCount(0);
     await expect(page.locator('footer')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back to Home' })).toHaveCount(0);
   });
 
   test('blocks /admin path without header or footer', async ({ page }) => {
@@ -41,6 +43,7 @@ test.describe('Admin gate', () => {
     await expect(page.getByText('404 — Page Not Found')).toBeVisible();
     await expect(page.locator('header')).toHaveCount(0);
     await expect(page.locator('footer')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back to Home' })).toHaveCount(0);
   });
 
   test('grants access with the correct key and renders the login screen', async ({ page }) => {

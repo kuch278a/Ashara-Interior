@@ -211,9 +211,11 @@ export default function App() {
               <p className="text-sm text-ashara-teal dark:text-white max-w-md font-light leading-relaxed">
                 The page you're looking for doesn't exist. It may have been moved, deleted, or you may have mistyped the URL.
               </p>
-              <button onClick={() => handleNavigate('home')} className="mt-4 btn-ashara-primary rounded-full hover:scale-105">
-                Back to Home
-              </button>
+              {!hideSiteChrome && (
+                <button onClick={() => handleNavigate('home')} className="mt-4 btn-ashara-primary rounded-full hover:scale-105">
+                  Back to Home
+                </button>
+              )}
             </div>
           )}
         </Suspense>
